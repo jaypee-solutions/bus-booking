@@ -1,26 +1,34 @@
 ---
-okf_version: "0.1"
+okf_version: "0.3"
+title: Bus Booking — Knowledge Bundle
+description: >-
+  Use this bundle when planning Bus Booking features, reviewing booking rules or preparing
+  the migration from the legacy bus module.
 ---
 
 # Bus Booking — Knowledge Bundle
 
-* [project](project.md) - what Bus Booking is, its current state, and where the real docs live
-
-* [legacy-bus-module](legacy-bus-module.md) - how the old PHP bus booking worked, its data and
-  its defects
+* [Bus Booking](project.md) - Standalone web application for reserving the TSV Blaichach Sportbus.
+* [Legacy bus module](https://github.com/jaypee-solutions/bus-booking/blob/main/docs/PRD.md#21-the-old-module) -
+  how the old PHP bus booking worked, its data and its defects
 
 # Decisions
 
-* [decisions](decisions/) - implementation-time decisions not captured (or not yet captured) as
-  formal ADRs
+* [decisions](decisions/index.md) - implementation-time decisions not captured (or not yet captured)
+  as formal ADRs
+* [Booking intervals](decisions/booking-intervals.md) -
+  Half-open reservation intervals and local end-of-day semantics.
+* [Booking groups](decisions/booking-groups.md) -
+  Canonical affiliation for club sections and approved outside organizations.
+* [Access and visibility](decisions/access-and-visibility.md) -
+  Role-based reservation visibility and individual administrator identity.
+* [Privacy and retention](decisions/privacy-and-retention.md) -
+  Retention, erasure and backup reconciliation for booking data.
+* [Reservation storage](decisions/reservation-storage.md) -
+  Intended SQLite write serialization and backup design.
+* [Launch and migration](decisions/launch-and-migration.md) -
+  Sportbus-only launch scope and explicit migration cutover gates.
 
-
-* [booking-intervals](decisions/booking-intervals.md) — interval boundaries and local end-of-day
-* [booking-groups](decisions/booking-groups.md) — canonical booking group language and lifecycle
-* [access-and-visibility](decisions/access-and-visibility.md) — access and privacy boundaries
-* [privacy-and-retention](decisions/privacy-and-retention.md) — retention, erasure and backups
-* [reservation-storage](decisions/reservation-storage.md) — SQLite overlap control design
-* [launch-and-migration](decisions/launch-and-migration.md) — launch scope and migration gates
 # Playbooks
 
-* [playbooks](playbooks/) - repeatable operational how-tos for working on this project
+* [playbooks](playbooks/index.md) - repeatable operational how-tos for working on this project
