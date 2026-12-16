@@ -3,9 +3,15 @@
 Implementation-time decisions that are not obvious from the code and are not (or not yet) captured
 as formal ADRs.
 
-* [booking-intervals](booking-intervals.md) — half-open intervals and local end-of-day handling
-* [booking-groups](booking-groups.md) — canonical group model for sections and outside organizations
-* [access-and-visibility](access-and-visibility.md) — minimal visibility and personal admin identities
-* [privacy-and-retention](privacy-and-retention.md) — retention, erasure and backup reconciliation
-* [reservation-storage](reservation-storage.md) — intended SQLite conflict-control design
-* [launch-and-migration](launch-and-migration.md) — single-vehicle scope and migration gates
+* [Booking intervals](booking-intervals.md) -
+  Half-open reservation intervals and local end-of-day semantics.
+* [Booking groups](booking-groups.md) -
+  Canonical affiliation for club sections and approved outside organizations.
+* [Access and visibility](access-and-visibility.md) -
+  Role-based reservation visibility and individual administrator identity.
+* [Privacy and retention](privacy-and-retention.md) -
+  Retention, erasure and backup reconciliation for booking data.
+* [Reservation storage](reservation-storage.md) -
+  Intended SQLite write serialization and backup design.
+* [Launch and migration](launch-and-migration.md) -
+  Sportbus-only launch scope and explicit migration cutover gates.
