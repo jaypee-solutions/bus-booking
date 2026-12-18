@@ -145,6 +145,13 @@ Conventional commits are enforced on both commit messages and PR titles. Allowed
 Markdown lines wrap at 100 characters. Break at sentence or clause boundaries, never inside inline
 code or a link. Code blocks and tables are exempt.
 
+## Agent skills
+
+- For GitHub issues and specs, use `gh` as described in `docs/agents/issue-tracker.md`.
+- For issue triage, follow `docs/agents/triage-labels.md`.
+- For domain work, read the root `GLOSSARY.md` and relevant `docs/adr/` records.
+  See `docs/agents/domain.md` for this single-context repository.
+
 ## Working style
 
 For anything beyond a one-line fix:
