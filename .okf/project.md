@@ -4,7 +4,7 @@ title: Bus Booking
 description: Standalone web application for reserving the TSV Blaichach Sportbus.
 resource: https://github.com/jaypee-solutions/bus-booking
 tags: [python]
-timestamp: "2026-10-23T00:00:00Z"
+timestamp: "2026-12-18T00:00:00Z"
 sources:
   - id: repository
     resource: https://github.com/jaypee-solutions/bus-booking
@@ -25,8 +25,9 @@ the behaviour of the old module is analysed in
 
 # Status
 
-The PRD is reviewed; launch prerequisites remain outstanding.[^prd] The code is still the generated
-template; nothing is implemented.[^repository]
+The service exposes `/healthz` and uses persistent SQLite storage in WAL mode.[^repository]
+See `README.md` for local and container startup. Booking workflows and deployment are outside
+this first operational slice.[^prd]
 
 # Sources of truth (not duplicated here)
 

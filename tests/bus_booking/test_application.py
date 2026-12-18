@@ -1,0 +1,91 @@
+"""Service readiness and real-process restart checks."""
+
+import os
+import socket
+import sqlite3
+import subprocess
+import time
+
+from collections.abc import Generator
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+import httpx2
+import pytest
+
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from bus_booking.application import Settings, create_app
+
+
+def test__settings__rejects_missing_volume(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv('BUS_BOOKING_DATA_DIR', str(tmp_path / 'missing'))
+    with pytest.raises(ValidationError, match='data_dir'):
+        Settings()
+
+
+def test__application__health_tracks_storage(tmp_path: Path) -> None:
+    path = tmp_path / 'bus-booking.sqlite3'
+    with TestClient(create_app(Settings(data_dir=tmp_path))) as client:
+        assert client.get('/healthz').status_code == 200
+        with closing(sqlite3.connect(path)) as database:
+            database.execute('BEGIN IMMEDIATE')
+            assert client.get('/healthz').status_code == 503
+            database.rollback()
+            database.execute('PRAGMA journal_mode=DELETE')
+            assert client.get('/healthz').status_code == 503
+            database.execute('PRAGMA journal_mode=WAL')
+            assert client.get('/healthz').status_code == 200
+
+        path.unlink()
+        response = client.get('/healthz')
+        assert response.status_code == 503
+        assert response.json() == {'status': 'unhealthy'}
+        assert not path.exists()
+
+
+@contextmanager
+def running_service(directory: Path) -> Generator[None]:
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        port = sock.getsockname()[1]
+    env = {
+        **os.environ,
+        'BUS_BOOKING_DATA_DIR': str(directory),
+        'BUS_BOOKING_HOST': '127.0.0.1',
+        'BUS_BOOKING_PORT': str(port),
+    }
+    with subprocess.Popen(['bus_booking'], env=env) as process:
+        try:
+            deadline = time.monotonic() + 10
+            with httpx2.Client(trust_env=False) as client:
+                while True:
+                    assert process.poll() is None, 'Service exited during startup'
+                    try:
+                        response = client.get(f'http://127.0.0.1:{port}/healthz')
+                    except httpx2.ConnectError:
+                        if time.monotonic() >= deadline:
+                            raise
+                        time.sleep(0.05)
+                    else:
+                        assert response.status_code == 200
+                        assert response.json() == {'status': 'healthy'}
+                        break
+            yield
+        finally:
+            process.terminate()
+            process.wait(timeout=5)
+
+
+def test__application__restart_preserves_committed_state(tmp_path: Path) -> None:
+    path = tmp_path / 'bus-booking.sqlite3'
+    with running_service(tmp_path), closing(sqlite3.connect(path)) as database:
+        assert database.execute('PRAGMA journal_mode').fetchone() == ('wal',)
+        database.execute('CREATE TABLE smoke (value TEXT)')
+        database.execute("INSERT INTO smoke VALUES ('committed')")
+        database.commit()
+
+    with running_service(tmp_path), closing(sqlite3.connect(path)) as database:
+        assert database.execute('PRAGMA journal_mode').fetchone() == ('wal',)
+        assert database.execute('SELECT value FROM smoke').fetchall() == [('committed',)]

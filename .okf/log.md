@@ -1,5 +1,9 @@
 # Update Log
 
+## 2026-12-18
+
+* Updated [project status](project.md) for the service entry point, SQLite WAL and `/healthz`.
+
 ## 2026-12-16
 
 * Migrated the bundle to OKF v0.3. Converted references to named sources and footnotes.
