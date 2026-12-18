@@ -1,6 +1,31 @@
 # Bus Booking
 
-Bus Booking is a Python package.
+Bus Booking reserves the TSV Blaichach Sportbus. The service currently exposes health reporting.
+
+## Run locally
+
+```bash
+mkdir -p .data
+BUS_BOOKING_DATA_DIR=.data uv run bus_booking
+```
+
+Set `BUS_BOOKING_DATA_DIR` to an existing writable directory. Startup creates or opens
+`bus-booking.sqlite3` there and enables WAL. `BUS_BOOKING_HOST` defaults to `127.0.0.1` and
+`BUS_BOOKING_PORT` to `8000`. Logs go to stdout as JSON.
+
+`curl -i http://127.0.0.1:8000/healthz` returns 200 when SQLite can acquire the writer lock in
+WAL mode, or 503 if storage is unavailable or busy. A failed probe never creates a new database.
+
+## Run in a container
+
+```bash
+docker build -f Containerfile --target app-run -t bus-booking .
+docker run --rm -p 127.0.0.1:8000:8000 -v bus-booking-data:/data bus-booking
+```
+
+Run one container with one worker. Reuse the same volume at `/data` across replacements.
+Mount the whole directory, not just the database file: SQLite keeps WAL files alongside it.
+For bind mounts, grant write access to the container user (UID 1000).
 
 ## Development
 

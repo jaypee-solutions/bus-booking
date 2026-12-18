@@ -24,7 +24,7 @@ ARG VERSION=0.0.0
 ARG HOME=/opt/python
 
 # renovate: datasource=docker depName=ghcr.io/astral-sh/uv
-ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.11.1-python3.14-bookworm-slim
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.13.14-python3.14-trixie-slim
 
 FROM ${UV_IMAGE} AS base
 
@@ -50,34 +50,30 @@ COPY . app
 
 WORKDIR /home/appuser/app
 RUN sed -i "s/^version = \"0.0.0\"/version = \"$VERSION\"/" pyproject.toml && \
-    uv sync
+    UV_PROJECT_ENVIRONMENT=$HOME uv sync --no-dev --no-editable
 
-# create app run environment:
-RUN uv build && \
-    uv export --no-emit-project > dist/requirements.txt && \
-    python3 -m venv $HOME && \
-    $HOME/bin/pip install -U setuptools pip wheel && \
-    $HOME/bin/pip install -r dist/requirements.txt && \
-    $HOME/bin/pip install dist/*.whl && \
-    ln -s $HOME/bin/bus_booking $HOME/bus_booking
+FROM build AS dev-cache
 
-# Install pyright npm package by calling the Python wrapper installed through uv, fills the
-# pyright npm cache.
-# hadolint ignore=DL3059
-RUN uv run pyright --version
+RUN uv sync
 
 FROM base AS app-build
 
-# remove apt cache:
-RUN apt-get clean && rm -rf /var/lib/apt/lists/*
+# Node used by Pyright requires libatomic on arm64.
+# hadolint ignore=DL3008
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 && \
+    rm -rf /var/lib/apt/lists/*
 
-COPY --from=build $UV_CACHE_DIR $UV_CACHE_DIR
+COPY --from=dev-cache $UV_CACHE_DIR $UV_CACHE_DIR
 
 # let appuser read/write the caches:
 RUN chown -R appuser:appuser "$UV_CACHE_DIR"
 
-# switch to appuser for use by CI:
+# Use LTS instead of nodeenv's latest release, which can be a prerelease.
 USER appuser
+ENV PATH="/home/appuser/node/bin:$PATH"
+RUN --mount=from=dev-cache,source=/home/appuser/app/.venv,target=/home/appuser/app/.venv \
+    /home/appuser/app/.venv/bin/nodeenv --node=lts /home/appuser/node && \
+    /home/appuser/app/.venv/bin/pyright --version
 
 FROM base AS app-run
 
@@ -86,10 +82,16 @@ ARG HOME
 COPY --from=build $HOME $HOME
 
 # let all users execute bus_booking:
-RUN chmod -R a+rX $HOME
+RUN chmod -R a+rX $HOME && install -d -o appuser -g appuser /data
+
+ENV BUS_BOOKING_DATA_DIR=/data \
+    BUS_BOOKING_HOST=0.0.0.0
+VOLUME ["/data"]
+EXPOSE 8000
+CMD ["/opt/python/bin/bus_booking"]
 
 # provide bus_booking on PATH and venv for potential use by other scripts:
-ENV PATH="$HOME:$PATH" \
+ENV PATH="$HOME/bin:$PATH" \
     APP_VENV=$HOME
 
 # switch to appuser for use by CI:

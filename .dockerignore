@@ -2,3 +2,9 @@
 dist
 */*_cache
 .venv
+.git
+.agents
+apm_modules
+assets
+coverage.coverage
+*.sqlite3*
