@@ -1,31 +1,45 @@
-# Bus Booking
+# Resource booking
 
-A shared booking context for reserving the TSV Blaichach Sportbus and communicating its
-availability.
+An organization manages availability and reservations for its resources. The first deployment
+is Bus Booking for TSV Blaichach.
 
 ## People and reservations
 
 **Booking**:
-A reservation of a time interval for the Sportbus, associated with one Nutzergruppe and optionally
-a booker and driver.
+An exclusive reservation of one resource for a time interval, associated with one Nutzergruppe.
+A booking may be ownerless when made or managed by an administrator.
 _Avoid_: Trip (when referring to the reservation record)
 
 **Booker**:
-The person who owns and manages a booking through their authenticated booker identity; the booker
-may reserve the Sportbus for someone else to drive.
+A person authorized to reserve a resource and manage their own bookings. The booker may reserve
+the Sportbus for someone else to drive.
 _Avoid_: Driver, registrar
 
+**Administrator**:
+A named person authorized to manage access, public information and any booking for the
+organization, including bookings without an owner.
+_Avoid_: Shared account, booking group
+
 **Driver**:
-The person named to drive the Sportbus for a booking; the driver is distinct from the booking
-owner and need not be an enabled booker.
+The person named to drive the Sportbus. This role may be filled by the booker or another person
+and does not apply to a room.
 _Avoid_: Booker
 
-## Organization and vehicle
+## Organization and resources
+
+**Organization**:
+The operator responsible for one installation and its access policy. At launch this is TSV
+Blaichach, not each participating school or club section.
+_Avoid_: Nutzergruppe
+
+**Resource**:
+One independently reservable item, such as a vehicle or a room. Overlapping bookings of different
+resources do not conflict.
+_Avoid_: Vehicle (as a generic term), booking group
 
 **Booking group**:
-A curated group representing a TSV section or an approved outside organization, assigned to each
-new booking; the German UI term is **Nutzergruppe**. School, municipality and youth house are
-Nutzergruppen, not TSV departments.
+The affiliation assigned to a booking, called **Nutzergruppe** in German. At TSV this may be a
+club section or an approved outside organization such as the school, municipality or youth house.
 _Avoid_: Department, Abteilung
 
 **Sportbus**:

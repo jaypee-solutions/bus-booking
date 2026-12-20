@@ -1,29 +1,47 @@
-# Bus Booking: Product Requirements Document
+# Resource booking platform: product requirements
 
-- Status: reviewed; launch prerequisites outstanding
-- Date: 2026-10-23
+- Status: revised for review; launch prerequisites outstanding
+- Date: 2026-12-20
+- First deployment: Bus Booking for TSV Blaichach
 - Owner: Jan-Peter Alten
 - Replaces: `CUSTOM_busregistrierung` and `CUSTOM_busliste`, the bus booking modules of the
   in-house CMS of TSV Blaichach (`turnen-blaichach`)
 
 ## 1. Summary
 
-TSV Blaichach's Sportbus is shared by club sections and approved outside organizations, including
-the school, municipality and youth house. The former booking feature ran in a PHP 7.4 CMS that has
-been quarantined since 2026-10-21 and will not return.
+An organization can publish availability and let authorized people reserve a resource without
+double bookings. Each installation serves one organization. Each booking reserves one whole
+resource for a time interval. Two people may book different resources at the same time.
 
-Bus Booking is a standalone German web application. Its first release manages only the Sportbus.
+**The first deployment is not a resource catalogue.** TSV Blaichach launches with one resource,
+the Sportbus. Bookers go straight to its availability and booking form. They never have to select
+the only resource. The same rules must work for a room in acceptance tests without requiring a
+driver or exposing bus information.
+
 Administrators enable booker e-mail addresses; enabled bookers use one-time links. Named
-administrators authenticate with personal Pocket ID accounts. The application provides bookings,
-conflict protection, a public occupancy plan, a calendar, management and notifications.
+administrators authenticate with personal Pocket ID accounts. A German React frontend uses the
+FastAPI backend for availability, bookings and administration. Both ship in one image.
 
-The public plan is on by default and exposes only date, time and Nutzergruppe. Public information
-about keys and the Kreisjugendring fallback remains available independently of that plan. A later
-second-vehicle capability is planned, subject to authority to manage the external vehicle.
+### 1.1 Platform rules and first deployment
+
+| Concern | Platform rule | TSV Blaichach launch |
+|---|---|---|
+| Organization | One installation owns its data, configuration and access policy. | TSV is the operator. School, municipality and youth house are Nutzergruppen, not tenants. |
+| Resource | A stable identity names one independently reservable item. | Only the Sportbus is bookable. The Kreisjugendring bus is information only. |
+| Booking | One resource, interval, Nutzergruppe and purpose. Ownership and administration follow §4. | A driver is required for ordinary Sportbus bookings, separately from the owner. |
+| Availability | Conflicts, lists and calendars are scoped to the resource. | The public Sportbus plan starts enabled. Switching it off does not hide start-page information. |
+| Content | Show only information applicable to the resource. | Administrators maintain key-holder and fallback information. Never seed unverified contact details. |
+| Operations | Organizations deploy independently. | German UI, Europe/Berlin time, TSV group seeds, mail, identity and cutover settings below. |
+
+The launch requirements below remain mandatory unless marked S or C. TSV-specific names, contacts,
+identity-provider settings and migration data are not defaults for other organizations.
 
 ## 2. Background
 
 ### 2.1 The old module
+
+TSV Blaichach's Sportbus is shared by club sections and approved outside organizations. The former
+booking feature ran in a PHP 7.4 CMS quarantined since 2026-10-21 and will not return.
 
 Evidence below comes from `jaypee-solutions/tk-cms` (`sites/turnen-blaichach`,
 `src/cms/admin/modules/CUSTOM_busliste.php`) and the database dump of 2026-10-22. Details are in
@@ -57,12 +75,16 @@ provider; application-specific deployment resources must still be provisioned.
 5. Operate as a small service on existing infrastructure.
 6. Migrate current and future bookings without losing occupied intervals or inventing ownership.
 7. Provide a privacy-minimized public occupancy plan and public bus/key information.
+8. Support another exclusive resource without changing the conflict, access or privacy rules.
+   Prove this with a second resource in tests, not by adding another live resource.
 
 ### 3.2 Non-goals
 
 - Payments, deposits, key handover workflows, mileage or fuel logs.
-- More than the TSV Sportbus in the first release. A later second-vehicle capability is planned,
-  gated on permission to manage the Kreisjugendring bus.
+- Multiple organizations sharing one installation, cross-organization accounts or shared inventory.
+- Multi-resource reservations, pooled quantities, capacity sharing or partial use of a resource.
+- A public resource catalogue, resource provisioning UI or configurable form builder at launch.
+- A second live resource at TSV. Managing the Kreisjugendring bus would require explicit authority.
 - Replacing the club website, self-registration, or native mobile applications.
 - Booking approvals, duration or future-horizon limits, or per-booker quotas.
 - Translation beyond German.
@@ -79,7 +101,10 @@ Admins may book on behalf of others or without a booker address. The driver is n
 booker. A shared notification mailbox is not an administrator account. Legacy administrator IDs
 1, 2 and 7 do not confer access. Admin names and Pocket ID subjects must be nominated before launch.
 
-## 5. Baseline and parity
+## 5. Sportbus baseline and parity
+
+P1–P14 describe the first deployment. In particular, P1 and P6 do not make a driver a
+requirement for every kind of resource.
 
 ### 5.1 Behaviour to keep or clarify
 
@@ -116,11 +141,20 @@ personal data on the public page, absent CSRF/rate limits and module-parameter a
 Priorities: M = required for first release; S = should follow; C = could follow. All UI, mail,
 validation and errors are German.
 
+### 6.0 Resource scope
+
+| ID | Req | Pri |
+|---|---|---|
+| FR-R1 | Resolve exactly one resource before checking availability or creating a booking. At TSV, open the Sportbus directly. Never silently substitute the Sportbus for an unknown resource. | M |
+| FR-R2 | The server validates the resource and its required fields. Require a driver for the Sportbus. For a room, omit the field and reject submitted driver data. | M |
+| FR-R3 | Scope the plan, list, conflicts and any slot suggestions to the requested resource. A resource identifier never confers access. | M |
+| FR-R4 | Keep the resource fixed when editing or cancelling. Scope drafts to the booker and resource. Name the resource in confirmations and calendar attachments. | M |
+
 ### 6.1 Start page and login by one-time link
 
 | ID | Req | Pri |
 |---|---|---|
-| FR-1 | Start page shows the bus/key and Kreisjugendring fallback information, editable by admins in-app with audit, plus link-request form | M |
+| FR-1 | Show the resource's public information and link-request form. For the Sportbus, admins edit key-holder and Kreisjugendring fallback information in-app with audit. | M |
 | FR-2 | Same response body, status and similar response time for enabled, disabled and unknown addresses | M |
 | FR-3 | Enabled address receives a link with a random token of at least 256 bits | M |
 | FR-4 | Token is single-use, expires after 10 minutes, is stored only hashed; new request invalidates prior tokens for that address | M |
@@ -152,9 +186,9 @@ sequenceDiagram
 
 | ID | Req | Pri |
 |---|---|---|
-| FR-20 | Form has one active Nutzergruppe, free-text driver, multiline purpose, and date/time inputs. Driver defaults to booker's name when available. | M |
-| FR-21 | Apply P2–P6 and defaults; inline German validation. Reject nonexistent or ambiguous explicit local times with guidance to choose an unambiguous time. | M |
-| FR-22 | Check conflicts on half-open `[start, end)` intervals within one SQLite `BEGIN IMMEDIATE` transaction. Exact end/start touching is allowed; no buffer. | M |
+| FR-20 | Form has one active Nutzergruppe, multiline purpose and date/time inputs. The Sportbus form also requires a free-text driver, defaulting to the booker's name when available. | M |
+| FR-21 | Apply P2–P5 and resource-specific required fields (FR-R2); inline German validation. Reject nonexistent or ambiguous explicit local times with guidance to choose an unambiguous time. | M |
+| FR-22 | Check conflicts for the same resource on half-open `[start, end)` intervals and save within one SQLite `BEGIN IMMEDIATE` transaction. Exact end/start touching is allowed; no buffer. | M |
 | FR-23 | On conflict show conflicting interval and Nutzergruppe only; do not expose driver or purpose. Preserve form draft for correction. | M |
 | FR-24 | For bookers, start must be strictly later than authoritative server time at commit. Admins may enter past corrections, still subject to conflict checking. | M |
 | FR-26 | Preview weekly or fortnightly same-weekday series, ending by date or occurrence count. Show conflicts per occurrence; user chooses skip or abort. Save selected conflict-free instances atomically; stale conflicts abort the whole save for review. | S |
@@ -177,7 +211,7 @@ without an owner, send no owner mail. Failed delivery does not undo a committed 
 | FR-42 | Mark own bookings; filter by Nutzergruppe and "only mine". | S |
 | FR-43 | Bookers can filter to their own past bookings; admins can see all retained history. Other bookers' past bookings are not visible. | M |
 | FR-44 | Revocable-token read-only `.ics` feed of upcoming active interval and Nutzergruppe only; no personal details, past or cancelled entries. | C |
-| FR-45 | Public read-only plan, enabled by default, showing date/time/Nutzergruppe only; admin can disable it without disabling public start-page information. | M |
+| FR-45 | Public read-only plan for the resource, enabled by default at TSV. Show date/time/Nutzergruppe only. Disabling it blocks anonymous data access, not just the UI, and preserves public start-page information. | M |
 | FR-46 | Print-friendly view of the next 4 weeks | C |
 
 Conflict details, calendar, list and feed must obey the same visibility restrictions. Anonymized
@@ -219,7 +253,7 @@ Nutzergruppe; an inactive group cannot be newly selected or assigned by an edit.
 
 | ID | Req | Pri |
 |---|---|---|
-| FR-70 | Import the 40 current/future bookings from the 2026-10-23 extract; normalize only explicitly reviewed Nutzergruppe mappings. | M |
+| FR-70 | Assign all 40 current/future bookings from the 2026-10-23 extract to the TSV Sportbus. Normalize only explicitly reviewed Nutzergruppe mappings. | M |
 | FR-71 | Import the 14 candidate enabled addresses from the old group for admin review; do not enable automatically. | M |
 | FR-72 | Import earlier 146 rows as read-only history for statistics. | C |
 | FR-73 | Import is idempotent using stable legacy booking IDs. Link ownership only through verified legacy-ID-to-email mapping; unmatched trips remain admin-managed and block occupancy. | M |
@@ -286,10 +320,17 @@ merge or admit a conflicting occupied trip silently.
 
 ```mermaid
 erDiagram
-    BOOKER ||--o{ BOOKING : makes
+    RESOURCE ||--o{ BOOKING : "reserved by"
+    BOOKER o|--o{ BOOKING : owns
     BOOKING_GROUP ||--o{ BOOKING : "booked for"
     BOOKER ||--o{ LOGIN_TOKEN : requests
-    BOOKING ||--o{ AUDIT_EVENT : "changes recorded"
+    BOOKING o|--o{ AUDIT_EVENT : "changes recorded"
+    RESOURCE {
+        int id "stable, independent of name"
+        string name
+        bool requires_driver
+        bool public_plan_enabled
+    }
     BOOKER {
         int id
         string email "unique, lower case"
@@ -306,12 +347,12 @@ erDiagram
     }
     BOOKING {
         int id
-        int vehicle_id "Sportbus only in release 1"
+        int resource_id "required"
         datetime starts_at "UTC"
         datetime ends_at "UTC exclusive"
         bool all_day
         int booking_group_id
-        string driver
+        string driver "only for resources requiring a driver"
         string purpose
         int booker_id "null when unowned"
         string made_by
@@ -339,9 +380,13 @@ erDiagram
 
 Rules:
 
-- No active bookings of the same vehicle overlap: `starts_at < other.ends_at AND
-  other.starts_at < ends_at`; exact touching is valid. Enforce in a serialized SQLite write
-  transaction.
+- The installation is the organization boundary. Bookers and Nutzergruppen belong to that
+  installation. Resources are not Nutzergruppen; renaming either does not change its identity.
+- A booking always references one resource, including imported, ownerless, cancelled and
+  anonymized records. Preserve that reference through retention cleanup.
+- Two active bookings conflict exactly when their resource IDs match and both
+  `starts_at < other.ends_at` and `other.starts_at < ends_at` hold. Exclude the booking being
+  edited. Exact touching is valid. Serialize the check and save in one write transaction.
 - Every booking has `ends_at > starts_at`. All-day spans successive Europe/Berlin local midnights,
   including 23- or 25-hour DST days, then converts to UTC.
 - Missing end time, explicit "open end", and explicit 23:59 end all have exclusive endpoint at
@@ -352,26 +397,54 @@ Rules:
 - Booker identity may be absent for admin-created bookings. Disabled/deleted identities do not
   detach existing records; deletion is blocked until references are resolved or erased.
 - E-mail addresses are trimmed and case-insensitive. Cancelled bookings do not count for overlap.
-- Seed Nutzergruppen: Fußball, Schule, Jugendhaus, Turnen, Gemeinde, Ski/Kanu, Tennis,
+- At TSV, seed Nutzergruppen: Fußball, Schule, Jugendhaus, Turnen, Gemeinde, Ski/Kanu, Tennis,
   Tischtennis, TSV and Vorstandschaft. A group is singular per booking.
 
 ## 9. Technical approach
 
 | Area | Decision | Rationale |
 |---|---|---|
-| UI | NiceGUI on FastAPI; German copy | Small application, one language |
+| Frontend | React with TypeScript, built by Vite | Independent browser UI and typed integration with the backend |
+| Backend | FastAPI JSON API with an OpenAPI contract | Central enforcement of authorization, privacy and booking rules |
 | Admin login | Authlib OIDC to Pocket ID, PKCE and group claim | Personal group-based access |
 | Booker session | Server-side database session, opaque cookie | Immediate revocation on disable |
 | Database | SQLite WAL on persistent volume; SQLAlchemy 2 and Alembic | Scale is small; write lock closes overlap race |
 | Mail | SMTP via `mail.alten.de`, `aiosmtplib`, outbox and retry | Existing relay |
 | Scheduling | In-process outbox/cleanup task | Single application process |
-| Packaging | Template `Containerfile`, one image | Existing repository pattern |
+| Packaging | Build static frontend assets in a separate `Containerfile` stage; serve them and FastAPI from one image and origin | No production Node process, second service or cross-origin session setup |
 | Deployment | AX41 Ansible role provisions service on ax51 behind Traefik | Deployment resources are external dependencies |
 | Config | Environment parsed into one settings object | Keep secrets out of repository |
 
-The package layout under `src/bus_booking/` separates domain rules, storage, auth, mail, UI,
-application wiring and migration. This is intended design, not a claim that infrastructure has
-already been deployed.
+### 9.1 Browser and server responsibilities
+
+- Keep the React source separate from `src/bus_booking/`. The browser owns navigation, accessible
+  forms, calendar presentation, drafts and immediate validation feedback. Use a typed client
+  derived from FastAPI's OpenAPI schema. Check the contract for drift in CI.
+- FastAPI owns identity, authorization, authoritative validation, conflict checks, persistence,
+  audit and notifications. Filter fields **before** serialization. Never send hidden trip details
+  for React to discard. Do not cache personalized responses in shared caches.
+- Serve JSON under `/api/`. Keep `/healthz`, one-time-link handling and Pocket ID login,
+  callback and logout routes server-owned. Preserve the registered callback and signed logout
+  URLs. A frontend route fallback must never turn API, health or identity errors into HTML 200s.
+- Use the existing same-origin secure session cookies. Protect browser writes against CSRF.
+  Handle expiry, denial, validation and conflict distinctly without exposing provider tokens or
+  secrets to browser code. A login redirect must not automatically resubmit a pending write.
+- Build the production assets before packaging. The runtime serves the compiled files, not a
+  Vite development server. Test a direct page load and refresh against the packaged image.
+
+### 9.2 Delivery and test boundaries
+
+The service foundation and Pocket ID flow already exist. The React frontend and resource model
+are requirements, not claims about the current implementation. Establish a working browser-to-API
+slice before expanding the administration screens. Retain the existing authentication tests.
+
+- Run frontend type checking, production build and browser flows against FastAPI with temporary
+  SQLite and controlled Pocket ID and SMTP responses. Cover keyboard and mobile use, denial,
+  logout, session expiry, draft isolation and public-plan visibility.
+- Test API authorization independently of browser navigation. Check the response payload, not
+  only the visible page. Exercise same-resource contention with independent database connections.
+- Test interval, DST and resource-specific rules independently of HTTP. Use a room fixture in
+  tests only; it must never be seeded into TSV production data.
 
 ## 10. Migration and cutover
 
@@ -391,7 +464,11 @@ already been deployed.
 
 - P1–P14 rules have acceptance coverage, including interval endpoints, DST, past-start and
   privacy behavior.
-- Concurrent same-slot requests result in at most one active booking.
+- Concurrent same-slot requests for the Sportbus yield at most one active booking. The same
+  interval on a test room succeeds independently. Neither plan includes the other's bookings.
+- The room accepts a booking without a driver and shows no bus/key or fallback copy. The Sportbus
+  rejects a missing driver. An unknown resource, a resource change on edit or a draft for another
+  resource cannot create or modify a booking.
 - One-time links expire after 10 minutes, cannot be reused, and scanner GET does not consume them;
   enabled/unknown request responses are indistinguishable.
 - Booker session expires absolutely at one hour; same-user draft restores only after reauthentication
@@ -411,11 +488,11 @@ already been deployed.
 
 | Milestone | Content |
 |---|---|
-| M0 | Skeleton, settings, health endpoint and container |
-| M1 | Domain rules, SQLite storage, interval/DST rules and migration support |
-| M2 | One-time links, sessions, draft recovery and mail outbox |
-| M3 | Booking, list, calendar, public plan, edit and cancel |
-| M4 | Pocket ID, booker/Nutzergruppe administration, on-behalf booking and audit |
+| M0 | Service foundation, settings, health endpoint, container and Pocket ID administrator authentication |
+| M1 | Resource model, SQLite migrations, interval/DST rules, typed API and packaged React shell |
+| M2 | Booker and Nutzergruppe administration, public resource information, visibility switch and audit |
+| M3 | One-time links, sessions, resource-scoped drafts and mail outbox |
+| M4 | Booking, list, calendar, public plan, edit, cancel, on-behalf booking and audit |
 | M5 | Import review, deployment, backup/restore and go-live prerequisite sign-off |
 | M6 | Cutover; series, shared `.ics` feed and other S/C work follow |
 
@@ -429,11 +506,12 @@ already been deployed.
 | Pocket ID group/client is misconfigured | No admin access | Verify nominated personal accounts and OIDC before launch |
 | Legacy mappings are incomplete or conflict | Lost/incorrect occupancy | Review report; block cutover on unresolved groups/overlaps |
 | Privacy erasure and backups diverge | Reintroduced personal data | Out-of-band erasure markers; replay cleanup before restore service |
-| Scope expands to approvals or external vehicles | Delay and false expectations | Keep first release Sportbus-only and approval-free |
+| Platform work delays the Sportbus launch | Missed cutover | Use a second resource in tests; defer catalogue, capacity and multi-organization hosting |
+| Browser exposes private data | Personal details leak despite hidden controls | Test API payloads by role, including disabled public plans and direct requests |
 
 ## 14. Go-live prerequisites
 
-The PRD is reviewed, but launch readiness is not established. The product owner is responsible
+Approval of the requirements does not establish launch readiness. The product owner is responsible
 for obtaining and recording evidence for each prerequisite below; do not infer that infrastructure
 or credentials already exist.
 
@@ -453,7 +531,8 @@ or credentials already exist.
    resulting imported occupancy before cutover.
 8. Provision persistent SQLite storage and protected nightly backups; demonstrate a restore and
    confirm retention cleanup and erasure markers are reapplied before service is opened.
-9. Verify public plan default/privacy behavior, one-time login, session expiry, draft recovery,
-   notifications, admin change mail and mobile/keyboard usability.
+9. Verify the packaged frontend and API on one origin, public plan default/privacy behavior,
+   one-time login, session expiry, draft recovery, notifications, admin change mail and
+   mobile/keyboard usability. Confirm only the Sportbus is provisioned.
 10. Notify bookers directly of the production URL and establish the old-module booking freeze and
     reconciliation procedure for entries after the extract.

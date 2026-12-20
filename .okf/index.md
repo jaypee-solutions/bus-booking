@@ -8,7 +8,7 @@ description: >-
 
 # Bus Booking — Knowledge Bundle
 
-* [Bus Booking](project.md) - Standalone web application for reserving the TSV Blaichach Sportbus.
+* [Bus Booking](project.md) - Resource booking platform launching with the TSV Blaichach Sportbus.
 * [Legacy bus module](https://github.com/jaypee-solutions/bus-booking/blob/main/docs/PRD.md#21-the-old-module) -
   how the old PHP bus booking worked, its data and its defects
 
@@ -16,6 +16,8 @@ description: >-
 
 * [decisions](decisions/index.md) - implementation-time decisions not captured (or not yet captured)
   as formal ADRs
+* [Resource booking platform](decisions/resource-platform.md) -
+  One organization per installation, exclusive resources and the React/FastAPI deployment.
 * [Booking intervals](decisions/booking-intervals.md) -
   Half-open reservation intervals and local end-of-day semantics.
 * [Booking groups](decisions/booking-groups.md) -

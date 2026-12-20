@@ -1,10 +1,10 @@
 ---
 type: Project
 title: Bus Booking
-description: Standalone web application for reserving the TSV Blaichach Sportbus.
+description: Resource booking platform launching with the TSV Blaichach Sportbus.
 resource: https://github.com/jaypee-solutions/bus-booking
 tags: [python]
-timestamp: "2026-12-19T00:00:00Z"
+timestamp: "2026-12-20T00:00:00Z"
 sources:
   - id: repository
     resource: https://github.com/jaypee-solutions/bus-booking
@@ -16,9 +16,10 @@ sources:
 
 # Overview
 
-Bus Booking replaces the bus reservation module of the in-house CMS of TSV Blaichach with a
-standalone German-language web application. Administrators use named Pocket ID accounts; bookers
-authenticate with one-time email links.[^prd] The reviewed requirements are in
+Bus Booking is the first deployment of a [resource booking platform](decisions/resource-platform.md).
+It replaces the TSV Blaichach CMS booking module. The Sportbus is the only launch resource.
+Administrators use personal Pocket ID accounts; bookers will use one-time email links.[^prd]
+The proposed platform requirements are in
 [the PRD](https://github.com/jaypee-solutions/bus-booking/blob/main/docs/PRD.md);
 the behaviour of the old module is analysed in
 [legacy bus module](https://github.com/jaypee-solutions/bus-booking/blob/main/docs/PRD.md#21-the-old-module).

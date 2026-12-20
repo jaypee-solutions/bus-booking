@@ -3,6 +3,8 @@
 Implementation-time decisions that are not obvious from the code and are not (or not yet) captured
 as formal ADRs.
 
+* [Resource booking platform](resource-platform.md) -
+  Resource boundaries, Sportbus launch scope and browser deployment.
 * [Booking intervals](booking-intervals.md) -
   Half-open reservation intervals and local end-of-day semantics.
 * [Booking groups](booking-groups.md) -

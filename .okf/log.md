@@ -1,5 +1,10 @@
 # Update Log
 
+## 2026-12-20
+
+* Defined the [resource booking platform](decisions/resource-platform.md), Sportbus-only launch
+  and React frontend served alongside FastAPI.
+
 ## 2026-12-19
 
 * Recorded [Pocket ID access](decisions/access-and-visibility.md) and both logout directions.
