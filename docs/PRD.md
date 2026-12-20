@@ -457,4 +457,3 @@ or credentials already exist.
    notifications, admin change mail and mobile/keyboard usability.
 10. Notify bookers directly of the production URL and establish the old-module booking freeze and
     reconciliation procedure for entries after the extract.
-

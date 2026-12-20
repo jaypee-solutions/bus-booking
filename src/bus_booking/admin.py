@@ -183,7 +183,7 @@ def admin_router(config: PocketID, engine: sa.Engine) -> APIRouter:
             return HTMLResponse(
                 '<!doctype html><html lang="de"><meta charset="utf-8"><title>Sportbus</title>'
                 '<main><h1>Sportbus – Verwaltung</h1>'
-                f'<p>Angemeldet als {html.escape(session.subject)}</p>'
+                f'<p>Angemeldet: {html.escape(session.subject)}</p>'
                 '<form method="post" action="/admin/logout"><button>Abmelden</button></form></main></html>',
                 headers=_PRIVATE_HEADERS,
             )
