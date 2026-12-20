@@ -14,7 +14,7 @@ been quarantined since 2026-10-21 and will not return.
 
 Bus Booking is a standalone German web application. Its first release manages only the Sportbus.
 Administrators enable booker e-mail addresses; enabled bookers use one-time links. Named
-administrators authenticate with personal Authentik accounts. The application provides bookings,
+administrators authenticate with personal Pocket ID accounts. The application provides bookings,
 conflict protection, a public occupancy plan, a calendar, management and notifications.
 
 The public plan is on by default and exposes only date, time and Nutzergruppe. Public information
@@ -43,8 +43,8 @@ Evidence below comes from `jaypee-solutions/tk-cms` (`sites/turnen-blaichach`,
 ### 2.2 Why now
 
 The CMS cannot run on a supported PHP version without a port, which is not worthwhile for one
-feature. The booking capability is needed for the winter season. Authentik is operated on the
-existing infrastructure, but application-specific deployment resources must still be provisioned.
+feature. The booking capability is needed for the winter season. Pocket ID replaces the original
+provider; application-specific deployment resources must still be provisioned.
 
 ## 3. Goals and non-goals
 
@@ -52,7 +52,7 @@ existing infrastructure, but application-specific deployment resources must stil
 
 1. Preserve booking, overlap protection, listing and cancellation while fixing legacy defects.
 2. Let enabled e-mail addresses book without accounts; admins manage the allow-list.
-3. Provide named administrators with Authentik-backed administration.
+3. Provide named administrators with Pocket ID-backed administration.
 4. Reduce double bookings and phone calls through clear conflicts, calendar and confirmations.
 5. Operate as a small service on existing infrastructure.
 6. Migrate current and future bookings without losing occupied intervals or inventing ownership.
@@ -73,11 +73,11 @@ existing infrastructure, but application-specific deployment resources must stil
 |---|---|---|---|
 | Visitor | anybody | none | see public bus/key information and, while enabled, occupancy by date/time/Nutzergruppe |
 | Booker | enabled e-mail address | one-time link; one-hour absolute session | book, see other occupancy only, see own retained booking details and history, edit/cancel own eligible bookings |
-| Admin | nominated bus administrator/operator | personal Authentik account in `bus-booking-admins` | all retained booking details/history; administer bookers, Nutzergruppen, settings, content and audit |
+| Admin | nominated bus administrator/operator | personal Pocket ID account in `bus-booking-admins` | all retained booking details/history; administer bookers, Nutzergruppen, settings, content and audit |
 
 Admins may book on behalf of others or without a booker address. The driver is not necessarily the
 booker. A shared notification mailbox is not an administrator account. Legacy administrator IDs
-1, 2 and 7 do not confer access. Admin names and Authentik subjects must be nominated before launch.
+1, 2 and 7 do not confer access. Admin names and Pocket ID subjects must be nominated before launch.
 
 ## 5. Baseline and parity
 
@@ -196,11 +196,11 @@ historical records retain only non-personal interval and Nutzergruppe informatio
 An expired-session submission does not write. Restore the local draft only after the same booker
 reauthenticates (FR-11), then require reviewed, explicit resubmission.
 
-### 6.5 Administration (Authentik)
+### 6.5 Administration (Pocket ID)
 
 | ID | Req | Pri |
 |---|---|---|
-| FR-60 | Personal-account Authentik OIDC authorization-code login with PKCE; admin role from `bus-booking-admins` group claim. | M |
+| FR-60 | Personal-account Pocket ID OIDC authorization-code login with PKCE; admin role from `bus-booking-admins` group claim. | M |
 | FR-61 | Users outside the group see "Kein Zugriff" and no admin data. | M |
 | FR-62 | List/add/paste/enable/disable/delete bookers; fields include e-mail, display name, default Nutzergruppe, note and enabled state. | M |
 | FR-63 | Disable immediately revokes access but retains future reservations. | M |
@@ -209,7 +209,7 @@ reauthenticates (FR-11), then require reviewed, explicit resubmission.
 | FR-66 | Audit security and booking changes: actor, time, action and subject; apply §7 retention rules. | M |
 | FR-67 | Admin-only CSV export for a chosen period, including retained details/status and cancellation reason; anonymized rows remain anonymized; audit exports. | S |
 | FR-68 | Admin can book on behalf of a booker or for a driver/Nutzergruppe with no booker address. Unowned bookings are admin-managed unless verified owner is assigned. | M |
-| FR-69 | Admin session follows Authentik session; logout ends local and Authentik sessions. Lifetime is configured in Authentik. | M |
+| FR-69 | Admin sessions end at Pocket ID token expiry or signed back-channel logout. Browser logout ends local and Pocket ID sessions. | M |
 
 Ordinary booker deletion is refused while retained bookings refer to that identity. A distinct
 privacy-erasure procedure is specified in §7. A booking may be edited while retaining its inactive
@@ -239,7 +239,7 @@ merge or admit a conflicting occupied trip silently.
   addresses; sending is daily-capped.
 - Store/render plain text only. Enforce authorization and field minimization on all views and
   exports.
-- Admin access is personal Authentik with MFA enforced there; no local password or shared login.
+- Admin access is personal Pocket ID with MFA enforced there; no local password or shared login.
 - OIDC, SMTP and session secrets come from environment configuration, never the repository.
 - Privacy notice is linked on the start page. Personal data includes e-mail, names, driver,
   purpose and free-text cancellation reason.
@@ -360,7 +360,7 @@ Rules:
 | Area | Decision | Rationale |
 |---|---|---|
 | UI | NiceGUI on FastAPI; German copy | Small application, one language |
-| Admin login | Authlib OIDC to Authentik, PKCE and group claim | Personal group-based access |
+| Admin login | Authlib OIDC to Pocket ID, PKCE and group claim | Personal group-based access |
 | Booker session | Server-side database session, opaque cookie | Immediate revocation on disable |
 | Database | SQLite WAL on persistent volume; SQLAlchemy 2 and Alembic | Scale is small; write lock closes overlap race |
 | Mail | SMTP via `mail.alten.de`, `aiosmtplib`, outbox and retry | Existing relay |
@@ -376,11 +376,11 @@ already been deployed.
 ## 10. Migration and cutover
 
 1. Provision deployment through AX41 Ansible, persistent SQLite volume, Traefik route,
-   Authentik OIDC client and SMTP secrets.
+   Pocket ID OIDC client and SMTP secrets.
 2. Deploy at the production hostname and import FR-70/71/73 data; generate review report.
 3. Admins review candidate addresses, group mappings, unmatched owners and conflicts. Resolve all
    unknown groups and conflicting active imports explicitly.
-4. Verify personal Authentik admin roster, live mail/DNS, public information and backup restore.
+4. Verify personal Pocket ID admin roster, live mail/DNS, public information and backup restore.
 5. Announce `https://bus.tsv-blaichach.de/` directly to bookers by e-mail. No old-site redirect or
    club-site link is a launch dependency.
 6. Freeze old-module bookings at cutover; use the 2026-10-23 extract as baseline. Later entries
@@ -399,7 +399,7 @@ already been deployed.
 - Anonymous and other-booker views expose only date/time/Nutzergruppe; own history and admin
   details follow §4 permissions.
 - Calendar and public occupancy plan are available on launch; public plan is enabled by default.
-- Admin login requires a nominated personal Authentik account in the approved group.
+- Admin login requires a nominated personal Pocket ID account in the approved group.
 - Imported occupied intervals remain represented; unknown groups and overlaps block cutover until
   explicitly resolved. Ownership is linked only by verified mapping.
 - Before launch, verify sender alignment and delivery to real recipients; restore a backup and
@@ -415,7 +415,7 @@ already been deployed.
 | M1 | Domain rules, SQLite storage, interval/DST rules and migration support |
 | M2 | One-time links, sessions, draft recovery and mail outbox |
 | M3 | Booking, list, calendar, public plan, edit and cancel |
-| M4 | Authentik, booker/Nutzergruppe administration, on-behalf booking and audit |
+| M4 | Pocket ID, booker/Nutzergruppe administration, on-behalf booking and audit |
 | M5 | Import review, deployment, backup/restore and go-live prerequisite sign-off |
 | M6 | Cutover; series, shared `.ics` feed and other S/C work follow |
 
@@ -426,7 +426,7 @@ already been deployed.
 | Club-domain mail fails SPF/DKIM/DMARC or lands in spam | Bookers cannot log in | Verify DNS authorization and real-recipient delivery before launch |
 | Mail scanners consume tokens | Login fails | Confirmation page with explicit POST |
 | Bookers call instead of using the service | Adoption | Direct announcement, concise instructions and QR code on the bus |
-| Authentik group/client is misconfigured | No admin access | Verify nominated personal accounts and OIDC before launch |
+| Pocket ID group/client is misconfigured | No admin access | Verify nominated personal accounts and OIDC before launch |
 | Legacy mappings are incomplete or conflict | Lost/incorrect occupancy | Review report; block cutover on unresolved groups/overlaps |
 | Privacy erasure and backups diverge | Reintroduced personal data | Out-of-band erasure markers; replay cleanup before restore service |
 | Scope expands to approvals or external vehicles | Delay and false expectations | Keep first release Sportbus-only and approval-free |
@@ -437,11 +437,12 @@ The PRD is reviewed, but launch readiness is not established. The product owner 
 for obtaining and recording evidence for each prerequisite below; do not infer that infrastructure
 or credentials already exist.
 
-1. Nominate the individual administrators and verify their personal Authentik account subjects
+1. Nominate the individual administrators and verify their personal Pocket ID account subjects
    and membership in `bus-booking-admins`. Legacy IDs 1, 2 and 7 are not sufficient.
 2. Provision the `https://bus.tsv-blaichach.de/` DNS record and TLS/Traefik route through the AX41
    Ansible role.
-3. Provision the Authentik OIDC client, callback configuration, group claim and required secrets.
+3. Provision the Pocket ID OIDC client, callback, signed back-channel logout, group claim and
+   required secrets. Verify both logout directions with a nominated account.
 4. Configure `bus@tsv-blaichach.de` through `mail.alten.de`; authorize SPF/DKIM as needed and
    verify alignment, DMARC behavior and delivery to actual recipients.
 5. Obtain club-approved current key-holder contacts and Kreisjugendring fallback copy; enter and
@@ -456,4 +457,3 @@ or credentials already exist.
    notifications, admin change mail and mobile/keyboard usability.
 10. Notify bookers directly of the production URL and establish the old-module booking freeze and
     reconciliation procedure for entries after the extract.
-

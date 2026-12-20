@@ -1,5 +1,9 @@
 # Update Log
 
+## 2026-12-19
+
+* Recorded [Pocket ID access](decisions/access-and-visibility.md) and both logout directions.
+
 ## 2026-12-18
 
 * Updated [project status](project.md) for the service entry point, SQLite WAL and `/healthz`.

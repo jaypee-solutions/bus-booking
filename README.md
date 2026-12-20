@@ -1,6 +1,6 @@
 # Bus Booking
 
-Bus Booking reserves the TSV Blaichach Sportbus. The service currently exposes health reporting.
+Bus Booking is the TSV Blaichach Sportbus reservation service.
 
 ## Run locally
 
@@ -26,6 +26,26 @@ docker run --rm -p 127.0.0.1:8000:8000 -v bus-booking-data:/data bus-booking
 Run one container with one worker. Reuse the same volume at `/data` across replacements.
 Mount the whole directory, not just the database file: SQLite keeps WAL files alongside it.
 For bind mounts, grant write access to the container user (UID 1000).
+
+## Administrator sign-in
+
+Without `BUS_BOOKING_POCKET_ID`, admin routes are disabled. Supply it as a secret JSON object
+with `issuer` (Pocket ID HTTPS origin), `origin` (public application HTTPS origin), `client_id`
+and `client_secret`. Use origins without trailing slashes. Discovery must succeed at startup.
+
+Register a confidential Pocket ID client with:
+
+- Authorization code, S256 PKCE, client secret basic, RS256 and scopes `openid groups`.
+- Callback `https://bus.tsv-blaichach.de/admin/callback`.
+- Back-channel logout `https://bus.tsv-blaichach.de/admin/backchannel-logout` with signed logout
+  tokens. Allow the provider to reach this endpoint without a browser session.
+- Personal accounts only. Nominate administrators through the exact `bus-booking-admins` group
+  in the ID token's `groups` array. Verify the subject and passkey policy before launch.
+
+Visit `/admin` through HTTPS. **Abmelden** clears local access and redirects to Pocket ID.
+Sessions expire with the ID token, on signed provider logout or on process restart.
+Keep callback and logout query strings out of proxy logs. Verify sign-in, rejection and both
+logout directions against the real client before launch.
 
 ## Development
 
