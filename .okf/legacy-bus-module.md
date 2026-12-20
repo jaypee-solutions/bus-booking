@@ -1,14 +1,15 @@
 ---
 type: Analysis
 title: Legacy bus booking module of TSV Blaichach
-description: How the PHP bus booking of the in-house CMS worked, where its data lives, and which defects the new application must not copy.
+description: Legacy CMS booking behavior, data sources and defects to avoid.
 tags: [legacy, turnen-blaichach, migration]
 timestamp: 2026-10-23T00:00:00Z
 ---
 
 # Where it lives
 
-- Code: `jaypee-solutions/tk-cms`, `sites/turnen-blaichach/cms/admin/modules/CUSTOM_busregistrierung.php`
+- Code: `jaypee-solutions/tk-cms`,
+  `sites/turnen-blaichach/cms/admin/modules/CUSTOM_busregistrierung.php`
   (booking form, overlap check, delete, mails) and `src/cms/admin/modules/CUSTOM_busliste.php`
   (read-only list).
 - Pages: CMS entry 271 (module `CUSTOM_busregistrierung`, parameters `email=bus@tsv-blaichach.de`,
@@ -51,8 +52,9 @@ delete.
 
 # Defects
 
-See section 5.3 of [the PRD](../docs/PRD.md): unreliable future check (`date("YmdHm")` uses the
-month as minutes), closed intervals, no transaction around check and insert, free-text
+See [launch and migration](decisions/launch-and-migration.md): unreliable future check
+(`date("YmdHm")` uses the month as minutes), closed intervals, no transaction around check
+and insert, free-text
 departments, no edit, half delete, no booker confirmation, driver names on the public page.
 
 # Extract

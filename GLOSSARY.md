@@ -1,47 +1,85 @@
-# Resource booking
+# Resource Booking
 
-An organization manages availability and reservations for its resources. The first deployment
-is Bus Booking for TSV Blaichach.
+An organization publishes availability and authorizes people to reserve its resources. The first
+organization is TSV Blaichach. Its Sportbus is a resource, not a separate booking domain.
 
-## People and reservations
-
-**Booking**:
-An exclusive reservation of one resource for a time interval, associated with one Nutzergruppe.
-A booking may be ownerless when made or managed by an administrator.
-_Avoid_: Trip (when referring to the reservation record)
-
-**Booker**:
-A person authorized to reserve a resource and manage their own bookings. The booker may reserve
-the Sportbus for someone else to drive.
-_Avoid_: Driver, registrar
-
-**Administrator**:
-A named person authorized to manage access, public information and any booking for the
-organization, including bookings without an owner.
-_Avoid_: Shared account, booking group
-
-**Driver**:
-The person named to drive the Sportbus. This role may be filled by the booker or another person
-and does not apply to a room.
-_Avoid_: Booker
-
-## Organization and resources
+## People and authority
 
 **Organization**:
-The operator responsible for one installation and its access policy. At launch this is TSV
-Blaichach, not each participating school or club section.
-_Avoid_: Nutzergruppe
+The operator responsible for all resources, users and access policy in one installation.
+_Avoid_: Tenant, Booking Group
+
+**User**:
+A person identified by a personal sign-in identity. Being authenticated does not confer access.
+_Avoid_: Email address, Booker (unless authorized to book)
+
+**Visitor**:
+Someone viewing public information without relying on any role. A visitor is not a permission grant.
+
+**Invitation**:
+A pending offer of access to a verified recipient. It does not authenticate the recipient.
+_Avoid_: Login link
+
+**Booker**:
+A user allowed to reserve specified resources and manage eligible own bookings.
+_Avoid_: Driver, registrar
+
+**Resource Manager**:
+A user responsible for the operation and bookings of assigned resources, not organization-wide
+access policy.
+_Avoid_: Organization Admin
+
+**Organization Admin**:
+A user with installation-wide authority over resources, users, configuration and audit.
+_Avoid_: Shared administrator, Resource Manager
+
+**Access Group**:
+A set of users receiving shared permissions. Membership can be manual or mapped from the identity
+provider. It answers “who may do this?”
+_Avoid_: Booking Group
+
+**Booking Group**:
+The affiliation represented by a booking, called **Nutzergruppe** in German. Where enabled, a
+Booker selects one permitted affiliation; membership does not grant resource access.
+_Avoid_: Access Group, department, Abteilung
+
+## Inventory and reservations
 
 **Resource**:
-One independently reservable item, such as a vehicle or a room. Overlapping bookings of different
-resources do not conflict.
-_Avoid_: Vehicle (as a generic term), booking group
+One independently reservable item, such as a vehicle, room or piece of equipment.
+_Avoid_: Vehicle (as a generic term), capacity pool
 
-**Booking group**:
-The affiliation assigned to a booking, called **Nutzergruppe** in German. At TSV this may be a
-club section or an approved outside organization such as the school, municipality or youth house.
-_Avoid_: Department, Abteilung
+**Resource Type**:
+A shared definition of a resource's behavior, inherited booking fields and defaults.
+_Avoid_: Category
+
+**Category**:
+A navigation grouping independent of type and permissions, such as a location.
+_Avoid_: Resource Type, Access Group
+
+**Booking**:
+An exclusive reservation of one resource for a positive interval. It may be ownerless when
+managed by an authorized manager.
+_Avoid_: Trip (except when describing the actual journey)
+
+**Booking owner**:
+The person for whom the reservation is held, distinct from the actor who created or changed it.
+Losing booking permission does not erase ownership.
+_Avoid_: Creator, driver
+
+**Occupancy**:
+Time blocked by a confirmed reservation or a pending request awaiting approval. Adjacent intervals
+do not overlap. Occupancy does not imply public visibility.
+
+**Closure**:
+An operational block on availability, such as maintenance, not a booking for a person.
+
+## TSV Blaichach
 
 **Sportbus**:
-The TSV Blaichach club bus managed by the first release of Bus Booking.
-_Avoid_: Kreisjugendring bus (informational fallback only)
+The club vehicle and only bookable resource at launch. The Kreisjugendring bus is an external
+fallback, not managed inventory.
+
+**Driver**:
+The person named to drive the Sportbus, who may be its Booker or another person. This is a
+vehicle-specific booking field, not a permission or a universal requirement.

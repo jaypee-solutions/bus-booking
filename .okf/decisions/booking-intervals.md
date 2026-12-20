@@ -3,17 +3,18 @@ type: Decision
 title: Booking intervals
 description: Half-open reservation intervals and local end-of-day semantics.
 tags: [booking, intervals, time]
-timestamp: "2026-10-23T00:00:00Z"
+timestamp: "2026-12-20T00:00:00Z"
 sources:
   - id: prd
     resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/PRD.md
-    title: "Bus Booking: Product Requirements Document"
+    title: "Resource Booking product requirements"
 ---
 
 # Booking intervals
 
-Bookings occupy half-open intervals: exact end-to-start adjacency is allowed. An all-day, open-end,
-or explicit 23:59 end reaches exclusive local midnight on the next day; ambiguous or nonexistent
-explicit local times are rejected.[^prd]
+Bookings occupy half-open intervals on one resource. Exact adjacency is allowed with zero
+buffers. Interpret local times in the resource timezone, inherited from the organization unless
+overridden. All-day, open-end and explicit 23:59 ends reach the next exclusive local midnight.
+Reject ambiguous or nonexistent explicit times. Store UTC instants with timezone context.[^prd]
 
-[^prd]: Bus Booking: Product Requirements Document
+[^prd]: Resource Booking product requirements

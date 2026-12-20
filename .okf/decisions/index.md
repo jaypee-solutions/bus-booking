@@ -1,7 +1,6 @@
 # Decisions
 
-Implementation-time decisions that are not obvious from the code and are not (or not yet) captured
-as formal ADRs.
+Product and engineering decisions, with links to their requirements and ADRs.
 
 * [Resource booking platform](resource-platform.md) -
   Resource boundaries, Sportbus launch scope and browser deployment.
@@ -10,7 +9,7 @@ as formal ADRs.
 * [Booking groups](booking-groups.md) -
   Canonical affiliation for club sections and approved outside organizations.
 * [Access and visibility](access-and-visibility.md) -
-  Role-based reservation visibility and individual administrator identity.
+  Pocket ID for all users, local access grants and resource-scoped disclosure.
 * [Privacy and retention](privacy-and-retention.md) -
   Retention, erasure and backup reconciliation for booking data.
 * [Reservation storage](reservation-storage.md) -

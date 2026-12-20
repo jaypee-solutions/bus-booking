@@ -1,40 +1,31 @@
 ---
 type: Project
-title: Bus Booking
-description: Resource booking platform launching with the TSV Blaichach Sportbus.
-resource: https://github.com/jaypee-solutions/bus-booking
-tags: [python]
+title: Resource Booking
+description: Self-hosted exclusive reservations, first deployed for the TSV Blaichach Sportbus.
+tags: [resource, booking, platform]
 timestamp: "2026-12-20T00:00:00Z"
 sources:
-  - id: repository
-    resource: https://github.com/jaypee-solutions/bus-booking
-    title: Bus Booking repository
   - id: prd
     resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/PRD.md
-    title: "Bus Booking: Product Requirements Document"
+    title: Resource Booking product requirements
+  - id: deployment
+    resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/deployments/tsv-blaichach.md
+    title: TSV Blaichach deployment
 ---
 
-# Overview
+# Resource Booking
 
-Bus Booking is the first deployment of a [resource booking platform](decisions/resource-platform.md).
-It replaces the TSV Blaichach CMS booking module. The Sportbus is the only launch resource.
-Administrators use personal Pocket ID accounts; bookers will use one-time email links.[^prd]
-The proposed platform requirements are in
-[the PRD](https://github.com/jaypee-solutions/bus-booking/blob/main/docs/PRD.md);
-the behaviour of the old module is analysed in
-[legacy bus module](https://github.com/jaypee-solutions/bus-booking/blob/main/docs/PRD.md#21-the-old-module).
+The [platform](decisions/resource-platform.md) serves one organization per installation. The
+product requirements index owns the R1–R3 release boundaries. Domain terms live in `GLOSSARY.md`.
+The target repository and package names are `resource-booking` and `resource_booking`.[^prd]
 
-# Status
+The existing service provides SQLite WAL, health reporting and Pocket ID administrator access.
+The target extends [Pocket ID to all users](decisions/access-and-visibility.md), not application
+login links. The React application and repository migration are planned, not deployed.[^prd]
 
-The service exposes `/healthz`, uses SQLite WAL and supports
-[Pocket ID administrator access](decisions/access-and-visibility.md).[^repository]
-See `README.md` for startup and provider configuration. Live identity verification remains a
-launch prerequisite.[^prd]
+TSV's [Sportbus launch](decisions/launch-and-migration.md) uses a separate initialization and
+migration procedure. See the [legacy module](legacy-bus-module.md) for historical behavior.
+Production verification is separate from application tests.[^deployment]
 
-# Sources of truth (not duplicated here)
-
-- `AGENTS.md` — agent operating rules for this repository; read this first
-- `README.md` — what the project is and how to run it
-
-[^repository]: [Bus Booking repository](https://github.com/jaypee-solutions/bus-booking)
-[^prd]: Bus Booking: Product Requirements Document
+[^prd]: Resource Booking product requirements
+[^deployment]: TSV Blaichach deployment
