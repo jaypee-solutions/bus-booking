@@ -115,7 +115,7 @@ def test__publication__visibility(browser: TestClient, bus: dict, tmp_path: Path
         ).fetchall()
         assert browser.get(INFO, headers=ANON).json() == {
             **expected,
-            'occupancy': [{'start_utc': s, 'end_utc': e, 'group': 'Club'} for s, e in rows],
+            'occupancy': [{'start_utc': s, 'end_utc': e, 'group': 'Club', 'kind': 'timed'} for s, e in rows],
         }
         db.execute('UPDATE organization SET groups_enabled=0')
         db.commit()

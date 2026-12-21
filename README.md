@@ -1,7 +1,7 @@
 # Resource Booking
 
-Self-hosted resource reservations for one organization per installation. The backend currently
-provides storage health and unified Pocket ID sign-in. See the [product plan](docs/PRD.md)
+Self-hosted resource reservations for one organization per installation. Sign in with Pocket ID
+to book an authorized resource. See the [product plan](docs/PRD.md)
 for booking workflows and the separate TSV deployment.
 
 ## Run locally
@@ -172,6 +172,22 @@ Use one choice per line for dropdowns. Text limits count characters; number limi
 A required checkbox must be checked. Administrative fields appear only in the management preview.
 Fields start restricted and personal. Public visibility also requires **Öffentlich freigeben**
 on each resource, again after every edit. This does not publish an occupancy plan.
+
+## Book a resource
+
+Open an active resource under **Meine Ressourcen** and choose **Buchen**. Enter the purpose,
+any required Nutzergruppe and the resource-specific fields. Use the displayed resource timezone.
+Enter `DD.MM.YYYY` or `DD.MM.` for the current local year; `DD.MM.YY` means 20YY.
+Leave the end date blank for the same day. Times use `HH:MM`.
+
+**Ganztägig** covers whole local days. Select the open-end checkbox, leave the end time blank
+or enter `23:59` to reserve through the end of the last day.
+Other end times leave that exact minute free for the next
+booking. Choose another time if the clock change skips or repeats the time you entered.
+
+Choose **Verbindlich buchen**. A conflict keeps your entries; adjust the interval and submit
+again. Confirmation appears immediately under **Buchen**. Check **Meine Buchungen** there
+before retrying an uncertain submission. Notification intent is recorded but mail is not sent yet.
 
 ## Development
 

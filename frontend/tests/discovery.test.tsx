@@ -64,8 +64,9 @@ test('shows upcoming occupancy in resource time and removes it when publication 
       Response.json({
         ...info,
         occupancy: [
-          { start_utc: 0, end_utc: 3600, group: 'Team' },
-          { start_utc: 3600, end_utc: 7200, group: null },
+          { start_utc: 0, end_utc: 3600, group: 'Team', kind: 'timed' },
+          { start_utc: 3600, end_utc: 7200, group: null, kind: 'timed' },
+          { start_utc: 7200, end_utc: 82800, group: null, kind: 'open' },
         ],
       }),
     )
@@ -75,6 +76,7 @@ test('shows upcoming occupancy in resource time and removes it when publication 
   const client = open(true)
   await screen.findByText(/01:00.*02:00 · Team/)
   screen.getByText(/02:00.*03:00$/)
+  screen.getByText(`01.01.1970, 03:00 – 01.01.1970 · ${de.bookOpenEnd}`)
   await client.invalidateQueries()
   await screen.findByText(de.noOccupancy)
   await client.invalidateQueries()

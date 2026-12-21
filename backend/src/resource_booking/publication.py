@@ -69,6 +69,7 @@ class DisplayItem(BaseModel):
 
 
 class Occupied(BaseModel):
+    kind: Literal['timed', 'open', 'all_day']
     start_utc: int
     end_utc: int
     group: str | None
@@ -126,13 +127,14 @@ def _information(viewer: Viewer, row: sa.Row) -> ResourceInformation:
     occupancy = None
     if row.visibility == 'occupancy' and row.state == 'active':
         occupancy = [
-            Occupied(start_utc=start, end_utc=end, group=group)
-            for start, end, group in query(
+            Occupied(start_utc=start, end_utc=end, group=group, kind=kind)
+            for start, end, group, kind in query(
                 """
-            SELECT b.start_utc,b.end_utc,g.name FROM booking_intervals b
+            SELECT b.start_utc,b.end_utc,g.name,CASE WHEN d.timezone=? THEN d.kind ELSE 'timed' END
+            FROM booking_intervals b LEFT JOIN bookings d USING(booking_id)
             LEFT JOIN booking_group_labels g USING(booking_id)
             WHERE b.resource_id=? AND NOT b.cancelled AND b.end_utc>unixepoch() ORDER BY b.start_utc""",
-                (row.id,),
+                (row.zone, row.id),
             )
         ]
     return ResourceInformation(

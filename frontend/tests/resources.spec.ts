@@ -95,6 +95,40 @@ async function previewFields(page: Page) {
   await page.getByRole('button', { name: de.fields }).click()
 }
 
+async function reserve(page: Page) {
+  await page.getByRole('button', { name: de.book, exact: true }).press('Enter')
+  const purpose = page.getByLabel(de.bookPurpose)
+  const driver = page.getByLabel('Fahrer', { exact: true })
+  const submit = page.getByRole('button', { name: de.bookSubmit })
+  await page.getByLabel(de.bookStartDate).fill('10.06.95')
+  await page.getByLabel(de.bookStartTime).fill('10:00')
+  await purpose.fill('Training')
+  await submit.press('Enter')
+  await expect(page.getByText(de.bookErrors.required, { exact: true })).toBeVisible()
+  await driver.fill('Robin')
+  await submit.click()
+  await expect(page.getByRole('status').filter({ hasText: de.bookConfirmed })).toContainText(
+    de.bookOpenEnd,
+  )
+  await expect(page.getByText('Fahrer: Robin')).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: de.book, exact: true }).click()
+  await expect(page.getByText('Training', { exact: true })).toBeVisible()
+  await page.getByLabel(de.bookStartDate).fill('10.06.2095')
+  await page.getByLabel(de.bookStartTime).fill('11:00')
+  await purpose.fill('Kurs')
+  await driver.fill('Kim')
+  await submit.press('Enter')
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText(de.bookConflict)
+  await expect(alert).not.toContainText(/Training|Robin/)
+  await expect(purpose).toHaveValue('Kurs')
+  await expect(driver).toHaveValue('Kim')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await page.screenshot({ path: test.info().outputPath('booking.png'), fullPage: true })
+}
+
 test('configure room and vehicle, archive and delegate one resource', async ({
   page,
   request,
@@ -152,6 +186,9 @@ test('configure room and vehicle, archive and delegate one resource', async ({
   await page.screenshot({ path: test.info().outputPath('inventory.png'), fullPage: true })
   await page.getByRole('link', { name: 'Bus' }).click()
   await expect(page.getByRole('heading', { name: 'Bus' })).toBeVisible()
+  await page.getByLabel(de.state).selectOption('active')
+  await page.getByRole('button', { name: de.save }).tap()
+  await expect(page.getByText(de.bookable)).toBeVisible()
   expect((await request.get('/resources/studio')).status()).toBe(404)
   expect((await page.request.get('/resources/unknown')).status()).toBe(404)
   await page.getByRole('link', { name: de.home }).click()
@@ -173,12 +210,14 @@ test('configure room and vehicle, archive and delegate one resource', async ({
   await grant.press('Enter')
   const remove = page.getByRole('button', { name: new RegExp(de.permRemoveGrant) })
   await expect(remove).toBeEnabled()
-  const other = await browser.newPage({
+  const context = await browser.newContext({
+    hasTouch: true,
     ignoreHTTPSErrors: true,
     baseURL: new URL(page.url()).origin,
     viewport: { width: 360, height: 720 },
   })
   try {
+    const other = await context.newPage()
     await other.goto('/')
     await other.getByText(de.login).click()
     await other.getByRole('link', { name: 'caretaker' }).click()
@@ -189,6 +228,7 @@ test('configure room and vehicle, archive and delegate one resource', async ({
     await other.getByLabel(de.override).selectOption('Europe/Berlin')
     await other.getByText(de.save).click()
     await expect(other.locator('strong')).toHaveText('Europe/Berlin')
+    await reserve(other)
     expect((await other.request.get('/resources/studio')).status()).toBe(404)
     await page.reload()
     await page.getByText(de.permissions).tap()
@@ -200,6 +240,6 @@ test('configure room and vehicle, archive and delegate one resource', async ({
     await expect(remove).toHaveCount(0)
     expect((await other.reload())?.status()).toBe(404)
   } finally {
-    await other.close()
+    await context.close()
   }
 })

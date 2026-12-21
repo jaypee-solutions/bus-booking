@@ -14,6 +14,6 @@ Product and engineering decisions, with links to their requirements and ADRs.
 * [Privacy and retention](privacy-and-retention.md) -
   Retention, erasure and backup reconciliation for booking data.
 * [Reservation storage](reservation-storage.md) -
-  Intended SQLite write serialization and backup design.
+  Atomic booking confirmation, duplicate protection and notification intent.
 * [Launch and migration](launch-and-migration.md) -
   Sportbus-only launch scope and explicit migration cutover gates.

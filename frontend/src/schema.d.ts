@@ -141,6 +141,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/resources/{resource_id}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine */
+        get: operations["mine_api_v1_resources__resource_id__bookings_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_resources__resource_id__bookings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resources": {
         parameters: {
             query?: never;
@@ -348,6 +366,12 @@ export interface components {
             /** Default Id */
             default_id: string | null;
         };
+        /** Answer */
+        Answer: {
+            /** Label */
+            label: string;
+            value: components["schemas"]["Value"];
+        };
         /** Approval */
         Approval: {
             /** Version */
@@ -390,6 +414,38 @@ export interface components {
             groups: components["schemas"]["BookingGroup"][];
             /** Users */
             users: components["schemas"]["AffiliatedUser"][];
+        };
+        /** BookingPage */
+        BookingPage: {
+            /** Timezone */
+            timezone: string;
+            /** Fields */
+            fields: components["schemas"]["FieldView"][];
+            groups: components["schemas"]["GroupChoices"];
+            /** Bookings */
+            bookings: components["schemas"]["BookingView"][];
+        };
+        /** BookingView */
+        BookingView: {
+            /** Id */
+            id: string;
+            /** Start Utc */
+            start_utc: number;
+            /** End Utc */
+            end_utc: number;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "timed" | "open" | "all_day";
+            /** Purpose */
+            purpose: string;
+            /** Group */
+            group: string | null;
+            /** Answers */
+            answers: components["schemas"]["Answer"][];
         };
         /** ChangeGrant */
         ChangeGrant: {
@@ -663,6 +719,24 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * LocalInterval
+         * @description Form input of a booking interval, local to the resource timezone. An empty string means missing.
+         */
+        LocalInterval: {
+            /** Start Date */
+            start_date: string;
+            /** End Date */
+            end_date: string;
+            /** Start Time */
+            start_time: string;
+            /** End Time */
+            end_time: string;
+            /** All Day */
+            all_day: boolean;
+            /** Open End */
+            open_end: boolean;
+        };
         /** Mapping */
         Mapping: {
             /** Group Id */
@@ -681,6 +755,29 @@ export interface components {
              * @enum {string}
              */
             source: "manual" | "provider";
+        };
+        /** NewBooking */
+        NewBooking: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Timezone */
+            timezone: string;
+            interval: components["schemas"]["LocalInterval"];
+            /** Purpose */
+            purpose: string;
+            /** Group Id */
+            group_id: string | null;
+            /** Values */
+            values: {
+                [key: string]: components["schemas"]["Value"];
+            };
+            /** Versions */
+            versions: {
+                [key: string]: number;
+            };
         };
         /** NewGroup */
         NewGroup: {
@@ -713,6 +810,11 @@ export interface components {
         };
         /** Occupied */
         Occupied: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "timed" | "open" | "all_day";
             /** Start Utc */
             start_utc: number;
             /** End Utc */
@@ -1310,6 +1412,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GroupChoices"];
+                };
+            };
+        };
+    };
+    mine_api_v1_resources__resource_id__bookings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_resources__resource_id__bookings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBooking"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
