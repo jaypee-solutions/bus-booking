@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+* Recorded [Booking Group eligibility](decisions/booking-groups.md), including defaults on
+  invitations, deactivation and preserved historical links.
+
 * Recorded [booking field revisions](decisions/resource-platform.md), inheritance safeguards,
   role-specific preview validation and resource approval for each public revision.
 

@@ -62,6 +62,61 @@ test('admin invites, edits, suspends and reactivates a verified guest', async ({
   }
 })
 
+test.describe('booking affiliations', () => {
+  test.use({ hasTouch: true })
+
+  test('curate permitted choices and retire a default without changing access', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await page.getByText(de.login).press('Enter')
+    await page.getByRole('link', { name: 'operators' }).click()
+    const open = page.getByRole('button', { name: de.bookingGroups })
+    await open.press('Enter')
+    await expect(page.getByText(de.bgNoGroups)).toBeVisible()
+    const name = page.getByLabel(de.bgGroupName, { exact: true })
+    const create = page.getByRole('button', { name: de.bgCreate })
+    await expect(create).toBeDisabled()
+    for (const group of ['Verein', 'Schule']) {
+      await name.fill(group)
+      await create.tap()
+      await expect(page.getByLabel(`${de.bgGroupName}: ${group}`)).toBeVisible()
+    }
+    await name.fill('verein')
+    await create.press('Enter')
+    await expect(page.getByRole('alert')).toHaveText(de.bgErrors.duplicate)
+    await name.clear()
+    await page.getByRole('button', { name: de.bgRequire }).tap()
+    await expect(page.getByText(de.bgRequired)).toBeVisible()
+    const users = page.getByRole('combobox', { name: de.bgUser, exact: true })
+    const admin = users.getByRole('option', { name: /operators@example.org/ })
+    await users.selectOption(await admin.evaluate((option: HTMLOptionElement) => option.value))
+    await page.getByRole('checkbox', { name: 'Verein' }).press('Space')
+    await page.getByRole('checkbox', { name: 'Schule' }).tap()
+    const preferred = page.getByRole('combobox', { name: de.bgDefault })
+    await preferred.selectOption({ label: 'Schule' })
+    const save = page.getByRole('button', { name: de.bgSaveMembers })
+    await save.press('Enter')
+    await expect(page.getByText(de.saved, { exact: true })).toBeVisible()
+    await open.tap()
+    await open.tap()
+    await users.selectOption(await admin.evaluate((option: HTMLOptionElement) => option.value))
+    await expect(preferred.locator('option:checked')).toHaveText('Schule')
+    await page.getByLabel(`${de.bgGroupName}: Schule`).fill('Grundschule')
+    await page.getByRole('button', { name: `${de.bgRename}: Schule` }).tap()
+    await expect(preferred.locator('option:checked')).toHaveText('Grundschule')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await page.screenshot({ path: test.info().outputPath('affiliations.png'), fullPage: true })
+    page.on('dialog', (dialog) => dialog.accept())
+    await page.getByRole('button', { name: `${de.bgDeactivate}: Grundschule` }).tap()
+    await expect(preferred).toHaveValue('')
+    await expect(page.getByRole('checkbox', { name: 'Verein' })).toBeChecked()
+    await page.getByRole('button', { name: de.bgUnrequire }).tap()
+    await expect(page.getByText(de.bgOptional)).toBeVisible()
+  })
+})
+
 for (const role of ['operators', 'unassigned', 'rejected'])
   test(`Pocket ID · ${role}`, async ({ page }) => {
     await page.goto('/')

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
+import { de } from '../src/de'
 import { SessionPanel } from '../src/SessionPanel'
 
 const transport = vi.hoisted(() => {
@@ -39,10 +40,12 @@ test('assigned users get resource navigation without policy administration', asy
 test('removes administrator controls after revocation and hides a disabled provider', async () => {
   const client = openAccount('admin')
   await screen.findByText('Identität erneut bestätigen')
+  screen.getByRole('button', { name: de.bookingGroups })
   transport.mockResolvedValueOnce(Response.json({ state: 'unassigned', verified: false }))
   await client.invalidateQueries()
   await screen.findByText(/Kein Zugriff/)
   expect(screen.queryByText('Identität erneut bestätigen')).toBeNull()
+  expect(screen.queryByRole('button', { name: de.bookingGroups })).toBeNull()
   screen.getByText('Abmelden')
   transport.mockResolvedValueOnce(Response.json({ state: 'disabled', verified: false }))
   await client.invalidateQueries()

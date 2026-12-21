@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from './api'
+import { BookingGroups } from './BookingGroups'
 import { Button } from './components/ui/button'
 import { de } from './de'
 import { Permissions } from './Permissions'
@@ -62,6 +63,7 @@ export function SessionPanel() {
             <>
               <Permissions />
               <UserManagement />
+              <BookingGroups />
             </>
           )}
           <form action="/admin/logout" method="post">
