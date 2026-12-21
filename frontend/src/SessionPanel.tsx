@@ -52,7 +52,14 @@ export function SessionPanel() {
                 <Button type="submit">{de.verify}</Button>
               </form>
             ))}
-          {state === 'admin' && <UserManagement />}
+          {state === 'admin' && (
+            <>
+              <a className="block py-3 font-semibold" href="/resources">
+                {de.resources}
+              </a>
+              <UserManagement />
+            </>
+          )}
           <form action="/admin/logout" method="post">
             <Button variant="outline" type="submit">
               {de.logout}

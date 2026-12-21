@@ -49,7 +49,7 @@ def create_app(settings: Settings) -> FastAPI:
         connect_args={'timeout': 1},
     )
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    app.include_router(identity_router(settings.pocket_id, engine))
+    app.include_router(identity_router(settings.pocket_id, engine, settings.frontend_dir))
 
     @app.get('/healthz', include_in_schema=False)
     @app.get('/api/v1/status', responses={503: {'model': ServiceHealth}})
