@@ -1,8 +1,61 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, type Page, test } from '@playwright/test'
+import { type Browser, expect, type Page, test } from '@playwright/test'
 import { de } from '../src/de'
 
 test.use({ hasTouch: true })
+
+async function publishRoom(page: Page, browser: Browser) {
+  const context = await browser.newContext({
+    ignoreHTTPSErrors: true,
+    baseURL: new URL(page.url()).origin,
+    viewport: { width: 360, height: 720 },
+  })
+  try {
+    const visitor = await context.newPage()
+    expect((await visitor.request.get('/resources/studio')).status()).toBe(404)
+    await page.getByRole('button', { name: de.pubTitle }).press('Enter')
+    await expect(page.getByRole('radio', { name: de.pubVisibilities.private })).toBeChecked()
+    const literal = '<b>West</b>'
+    for (const [index, access, text] of [
+      [1, 'public', literal],
+      [2, 'authorized', 'Intern'],
+      [3, 'owner', 'Schlüssel'],
+    ] as const) {
+      await page.getByRole('button', { name: de.pubAdd }).tap()
+      const item = page.getByRole('group', { name: `${de.pubItem} ${index}` })
+      await item.getByLabel(de.pubAccess).selectOption(access)
+      await item.getByLabel(de.pubText).fill(text)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await page.screenshot({ path: test.info().outputPath('publication.png'), fullPage: true })
+    const save = page.getByRole('button', { name: de.pubSave })
+    for (const state of ['occupancy', 'listed', 'private'] as const) {
+      await page.getByRole('radio', { name: de.pubVisibilities[state], exact: true }).check()
+      await save.press('Enter')
+      await expect(page.getByText(de.saved, { exact: true })).toBeVisible()
+      if (state === 'private') {
+        expect((await visitor.reload())?.status()).toBe(404)
+        break
+      }
+      await visitor.goto('/')
+      await expect(visitor.getByText(literal)).toBeVisible()
+      await expect(visitor.getByRole('searchbox')).toHaveCount(0)
+      await visitor.getByRole('link', { name: 'Seminarraum' }).click()
+      await expect(visitor.getByText(literal)).toBeVisible()
+      await expect(visitor.getByText(/Intern|Schlüssel/)).toHaveCount(0)
+      await expect(visitor.getByText(de.noOccupancy)).toHaveCount(state === 'occupancy' ? 1 : 0)
+      expect(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      )
+      expect((await new AxeBuilder({ page: visitor }).analyze()).violations).toEqual([])
+      await visitor.screenshot({ path: test.info().outputPath(`${state}.png`), fullPage: true })
+    }
+    await page.getByRole('button', { name: de.pubTitle }).tap()
+  } finally {
+    await context.close()
+  }
+}
 
 async function previewFields(page: Page) {
   const vehicle = page.getByRole('group', { name: de.templates.vehicle, exact: true })
@@ -86,6 +139,7 @@ test('configure room and vehicle, archive and delegate one resource', async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   await page.screenshot({ path: test.info().outputPath('detail.png'), fullPage: true })
+  await publishRoom(page, browser)
   page.on('dialog', (dialog) => dialog.accept())
   await page.getByLabel(de.state).selectOption('archived')
   await page.getByRole('button', { name: de.save }).tap()
@@ -98,7 +152,7 @@ test('configure room and vehicle, archive and delegate one resource', async ({
   await page.screenshot({ path: test.info().outputPath('inventory.png'), fullPage: true })
   await page.getByRole('link', { name: 'Bus' }).click()
   await expect(page.getByRole('heading', { name: 'Bus' })).toBeVisible()
-  expect((await request.get('/resources/studio')).status()).toBe(401)
+  expect((await request.get('/resources/studio')).status()).toBe(404)
   expect((await page.request.get('/resources/unknown')).status()).toBe(404)
   await page.getByRole('link', { name: de.home }).click()
   await page.getByRole('button', { name: de.verify }).press('Enter')
@@ -129,12 +183,13 @@ test('configure room and vehicle, archive and delegate one resource', async ({
     await other.getByText(de.login).click()
     await other.getByRole('link', { name: 'caretaker' }).click()
     await other.getByText(de.myResources).click()
-    await other.getByRole('link', { name: 'Bus' }).click()
+    await expect(other).toHaveURL(/\/resources\/sportbus$/)
+    await expect(other.getByRole('button', { name: de.pubTitle })).toBeVisible()
     await expect(other.getByLabel(de.state)).toHaveCount(0)
     await other.getByLabel(de.override).selectOption('Europe/Berlin')
     await other.getByText(de.save).click()
     await expect(other.locator('strong')).toHaveText('Europe/Berlin')
-    expect((await other.request.get('/resources/studio')).status()).toBe(403)
+    expect((await other.request.get('/resources/studio')).status()).toBe(404)
     await page.reload()
     await page.getByText(de.permissions).tap()
     await expect(page.getByText(new RegExp(`${de.permViaGroup} Team`))).toBeVisible()
@@ -143,7 +198,7 @@ test('configure room and vehicle, archive and delegate one resource', async ({
     await page.screenshot({ path: test.info().outputPath('permissions.png'), fullPage: true })
     await remove.click()
     await expect(remove).toHaveCount(0)
-    expect((await other.reload())?.status()).toBe(403)
+    expect((await other.reload())?.status()).toBe(404)
   } finally {
     await other.close()
   }

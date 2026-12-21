@@ -105,13 +105,8 @@ def refresh_memberships(db: sa.Connection, user_id: str, groups: list[str]) -> N
         _audit(db, user_id, 'mapped.add', group)
 
 
-def has_access(db: sa.Connection, user_id: str, slug: str | None = None) -> bool:
-    return (
-        db.exec_driver_sql(
-            'SELECT 1 FROM visible_resources WHERE user_id=? AND (? IS NULL OR slug=?) LIMIT 1', (user_id, slug, slug)
-        ).first()
-        is not None
-    )
+def has_access(db: sa.Connection, user_id: str) -> bool:
+    return db.exec_driver_sql('SELECT 1 FROM visible_resources WHERE user_id=? LIMIT 1', (user_id,)).first() is not None
 
 
 def _apply(db: sa.Connection, change: Change) -> None:

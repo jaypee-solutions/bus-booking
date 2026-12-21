@@ -10,7 +10,7 @@ Product and engineering decisions, with links to their requirements and ADRs.
 * [Booking groups](booking-groups.md) -
   Permitted affiliations, defaults, deactivation and historical booking links.
 * [Access and visibility](access-and-visibility.md) -
-  Pocket ID, invitations, suspension, direct and inherited grants and resource-scoped disclosure.
+  Pocket ID, invitations, suspension, grants, publication and owner-only disclosure.
 * [Privacy and retention](privacy-and-retention.md) -
   Retention, erasure and backup reconciliation for booking data.
 * [Reservation storage](reservation-storage.md) -

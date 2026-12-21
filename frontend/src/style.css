@@ -6,10 +6,10 @@
 .inventory h2 {
   @apply text-xl font-bold;
 }
-.inventory label:not(:has(input[type="checkbox"])) {
+.inventory label:not(:has(input:is([type="checkbox"], [type="radio"]))) {
   @apply grid min-w-0 gap-1 font-semibold;
 }
-.inventory input:not([type="checkbox"]),
+.inventory input:not([type="checkbox"], [type="radio"]),
 .inventory select {
   @apply min-h-12 w-full min-w-0 rounded-lg border border-muted bg-card px-2 font-normal;
 }

@@ -35,13 +35,14 @@ def create(admin: TestClient, slug: str = 'sportbus') -> dict:
 
 
 def test__resources__rejects_unauthorized_requests(browser: TestClient, requests_mock: Mocker) -> None:
-    assert browser.get('/resources/secret').status_code == 401
+    assert browser.get('/resources/secret').status_code == 404
     sign_in(browser, requests_mock)
     assert browser.post(TYPES, json={'template': 'room', 'name': 'Raum'}).status_code == 403
     browser.headers.update({'Origin': ORIGIN})
     item = create(browser)
     sign_in(browser, requests_mock, groups=[])
-    for path in ('/resources', '/resources/sportbus', RESOURCES, RESOURCES + '?slug=unknown'):
+    assert browser.get('/resources/sportbus').status_code == 404
+    for path in ('/resources', RESOURCES, RESOURCES + '?slug=unknown'):
         response = browser.get(path)
         assert response.status_code == 403
         assert response.json() == {'detail': 'denied'}
@@ -88,7 +89,7 @@ def test__resources__stable_urls_and_defaults(admin: TestClient, tmp_path: Path)
     path = f'{RESOURCES}/{item["id"]}'
     assert admin.get('/resources/missing').status_code == 404
     assert admin.get(RESOURCES, params={'slug': 'missing'}).status_code == 404
-    assert admin.get('/resources/sportbus').headers['cache-control'] == 'no-store'
+    assert 'no-store' in admin.get('/resources/sportbus').headers['cache-control']
     assert item['effective_timezone'] == 'UTC'
     settings = {'language': 'de-AT', 'timezone': 'Europe/Vienna', 'version': 1}
     for invalid in ({'timezone': '../etc/passwd'}, {'language': 'en'}):

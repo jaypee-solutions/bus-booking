@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
+import { Discovery, ResourcePage } from './Discovery'
 import { InventoryPage } from './InventoryPage'
 import { SessionPanel } from './SessionPanel'
 import { StartPage } from './StartPage'
@@ -10,6 +11,7 @@ const layout = createRootRoute()
 function home() {
   return (
     <StartPage>
+      <Discovery />
       <SessionPanel />
     </StartPage>
   )
@@ -17,12 +19,8 @@ function home() {
 const detail = createRoute({
   getParentRoute: () => layout,
   path: '/resources/$slug',
-  component: ResourcePage,
+  component: () => <ResourcePage slug={detail.useParams().slug} />,
 })
-function ResourcePage() {
-  const { slug } = detail.useParams()
-  return <InventoryPage slug={slug} />
-}
 const router = createRouter({
   routeTree: layout.addChildren([
     createRoute({ getParentRoute: () => layout, path: '/', component: home }),
@@ -34,6 +32,11 @@ const router = createRouter({
     }),
     detail,
   ]),
+})
+
+// A restored document can predate logout, a revoked grant or a publication change.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) window.location.reload()
 })
 
 const root = document.getElementById('root')

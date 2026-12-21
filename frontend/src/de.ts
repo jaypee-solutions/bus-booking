@@ -1,4 +1,11 @@
 export const de = {
+  discover: 'Ressourcen',
+  findResource: 'Ressource suchen',
+  noMatches: 'Keine passende Ressource gefunden.',
+  discoveryLoading: 'Informationen werden geladen …',
+  discoveryError: 'Informationen nicht verfügbar. Bitte Zugriff und Verbindung prüfen.',
+  plan: 'Belegungsplan',
+  noOccupancy: 'Keine laufenden oder kommenden Belegungen.',
   title: 'Systemstatus',
   account: 'Konto',
   resources: 'Ressourcen verwalten',
@@ -118,6 +125,64 @@ export const de = {
     duplicate: 'Dieser Name ist bereits vergeben.',
     invalid: 'Eingaben prüfen. Name und Auswahl müssen gültig sein.',
     failed: 'Aktion nicht bestätigt. Bitte Nutzergruppen neu laden und prüfen.',
+  },
+  pubTitle: 'Veröffentlichung verwalten',
+  pubLoading: 'Veröffentlichung wird geladen …',
+  pubLoadError: 'Veröffentlichung nicht verfügbar. Bitte Zugriff und Verbindung prüfen.',
+  pubExplain:
+    'Die Veröffentlichung bestimmt, was Besucher ohne Anmeldung über diese Ressource sehen. Sie gewährt keinen Buchungszugriff. Texte werden immer als reiner Text angezeigt, nie als HTML. Nichts wird vor dem Speichern veröffentlicht.',
+  pubVisibility: 'Sichtbarkeit',
+  pubVisibilities: {
+    private: 'Privat',
+    listed: 'Öffentlich gelistet',
+    occupancy: 'Öffentlich gelistet mit Belegungsplan',
+  },
+  pubVisibilityHints: {
+    private:
+      'Besucher ohne Anmeldung sehen nichts, auch keine Einträge mit Zugriff „Öffentlich“. Berechtigte Personen mit Zugriff auf diese Ressource sehen sie weiterhin.',
+    listed:
+      'Die Ressource ist auffindbar und zeigt ihre öffentlichen Informationen. Die Belegung bleibt verborgen.',
+    occupancy:
+      'Zusätzlich zeigt der öffentliche Belegungsplan belegte Zeiträume, ohne Namen und Zwecke. Ohne Plan bleiben die öffentlichen Informationen sichtbar.',
+  },
+  pubHours: 'Zeitfenster für Buchende (Stunden vor Beginn)',
+  pubHoursHint:
+    'Einträge mit Zugriff „Nur buchende Person“ sind für bestätigte Buchende ab dieser Zahl von Stunden vor Beginn bis zum Ende der Buchung sichtbar, das Ende ausgenommen. Stornierung oder Zugriffsverlust beendet das Zeitfenster sofort. Erlaubt sind 0 bis 8760.',
+  pubItems: 'Informationen',
+  pubItemsHint:
+    'Höchstens 50 Einträge. Öffentlich gilt nur, solange die Ressource nicht privat ist. Berechtigte Personen sind angemeldete Personen mit Zugriff auf diese Ressource. Neue Einträge sind zunächst auf buchende Personen beschränkt.',
+  pubNoItems: 'Noch keine Informationen vorhanden.',
+  pubItem: 'Eintrag',
+  pubKind: 'Art',
+  pubKinds: {
+    description: 'Beschreibung',
+    location: 'Standort',
+    instructions: 'Anleitung',
+    contact: 'Kontakt',
+    link: 'Link',
+  },
+  pubAccess: 'Zugriff',
+  pubAccesses: {
+    public: 'Öffentlich',
+    authorized: 'Berechtigte Personen',
+    owner: 'Nur buchende Person',
+  },
+  pubText: 'Text',
+  pubUrl: 'Adresse (https)',
+  pubAdd: 'Eintrag hinzufügen',
+  pubRemove: 'Entfernen',
+  pubRemoveConfirm: 'Eintrag entfernen? Der eingegebene Text geht verloren.',
+  pubSave: 'Veröffentlichung speichern',
+  pubFix: 'Bitte die markierten Angaben korrigieren.',
+  pubProblems: {
+    hours: 'Bitte eine ganze Zahl von 0 bis 8760 eingeben.',
+    text: 'Text erforderlich, höchstens 2000 Zeichen.',
+    url: 'Bitte eine absolute https-Adresse ohne Zugangsdaten eingeben, höchstens 2048 Zeichen.',
+  },
+  pubWriteErrors: {
+    conflict: 'Die Veröffentlichung wurde inzwischen geändert. Daten wurden neu geladen.',
+    invalid: 'Eingaben prüfen. Die Veröffentlichung wurde nicht gespeichert.',
+    failed: 'Aktion nicht bestätigt. Bitte Veröffentlichung neu laden und prüfen.',
   },
   fields: 'Zusatzfelder',
   fieldsLoading: 'Zusatzfelder werden geladen …',

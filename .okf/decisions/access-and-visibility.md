@@ -17,6 +17,9 @@ sources:
   - id: permissions
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0018-resource-permissions.md
     title: Resolve resource permissions on each operation
+  - id: publication
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0021-resource-publication.md
+    title: Use the same resource URL for visitors and authorized users
   - id: disclosure
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0010-disclosure-and-retention.md
     title: Separate public listing, field disclosure and personal-data retention
@@ -51,6 +54,12 @@ server. Public custom fields need separate field and resource approval. TSV keep
 interval-and-group-only plan. Visibility never overrides [retention](privacy-and-retention.md).
 [^disclosure]
 
+Discovery shows active listings plus accessible active resources. Unknown and inaccessible
+resource links both return 404. Hide the plan without hiding public items. Owner-only information
+requires current access and an uncancelled booking on that resource, from the configured lead
+time (default 24 hours) until the exclusive end. Never cache viewer responses.[^publication]
+
+[^publication]: Use the same resource URL for visitors and authorized users
 [^identity]: Use Pocket ID for everyone and authorize locally
 [^binding]: Keep the same local ID when an invitation is claimed
 [^proof]: Bind fresh proof to the original browser session

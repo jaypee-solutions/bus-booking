@@ -145,6 +145,21 @@ and Switzerland. The initial timezone is UTC.
 4. Choose **Inaktiv** to stop new bookings without disturbing commitments. Archiving is final.
    Resolve current and future reservations first. Retained bookings prevent deletion.
 
+## Publish resource information
+
+On the resource page, open **Veröffentlichung verwalten** as an Organization Admin or assigned
+Resource Manager. Add descriptions, locations, instructions, contacts and HTTPS links. Choose
+who may read each item. Only active resources can appear publicly.
+
+- **Privat** keeps the resource off the public start page.
+- **Öffentlich gelistet** shows the name and public items, not occupancy.
+- **Öffentlich gelistet mit Belegungsplan** also shows current and upcoming occupied intervals
+  and applicable Booking Group names.
+
+Use **Veröffentlichung speichern** and check `/resources/<slug>` in a signed-out browser.
+Owner-only items need current access and an uncancelled booking. Set the lead time in hours
+(default 24, zero for access from the start). Access ends at the booking's exclusive end.
+
 ## Configure booking fields
 
 Open **Zusatzfelder** under a resource type to define fields shared by all its resources.

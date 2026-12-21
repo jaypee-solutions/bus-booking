@@ -22,8 +22,8 @@ The `resource-booking` repository contains the `resource_booking` package in `ba
 The service provides SQLite WAL, health reporting and
 [Pocket ID for all users](decisions/access-and-visibility.md), not application login links.[^prd]
 The German React client supports invitations, suspension, scoped resource permissions,
-resource administration, booking field previews, [Booking Groups](decisions/booking-groups.md)
-and organization defaults through versioned APIs.
+resource administration, booking field previews, [Booking Groups](decisions/booking-groups.md),
+resource publication, visitor discovery and organization defaults through versioned APIs.
 See the [backend cutover](decisions/backend-cutover.md) before upgrading an installation.
 
 TSV's [Sportbus launch](decisions/launch-and-migration.md) uses a separate initialization and
