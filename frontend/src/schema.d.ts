@@ -141,6 +141,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fields/{scope}/{target_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Definitions */
+        get: operations["definitions_api_v1_fields__scope___target_id__get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_fields__scope___target_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fields/{scope}/{target_id}/{field_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit */
+        put: operations["edit_api_v1_fields__scope___target_id___field_id__put"];
+        post?: never;
+        /** Remove */
+        delete: operations["remove_api_v1_fields__scope___target_id___field_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}/field-approval/{field_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Approve */
+        put: operations["approve_api_v1_resources__resource_id__field_approval__field_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}/field-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Form */
+        get: operations["form_api_v1_resources__resource_id__field_preview_get"];
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_v1_resources__resource_id__field_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/session": {
         parameters: {
             query?: never;
@@ -179,6 +250,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Approval */
+        Approval: {
+            /** Version */
+            version: number;
+            /** Approved */
+            approved: boolean;
+        };
         /** ChangeGrant */
         ChangeGrant: {
             /** Resource Id */
@@ -234,6 +312,112 @@ export interface components {
             id: string;
             /** Label */
             label: string;
+        };
+        /** FieldInput */
+        FieldInput: {
+            /** Label */
+            label: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "multiline" | "number" | "checkbox" | "dropdown";
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /**
+             * Personal
+             * @default true
+             */
+            personal: boolean;
+            /**
+             * Visibility
+             * @default restricted
+             * @enum {string}
+             */
+            visibility: "restricted" | "administrative" | "public";
+            /** Choices */
+            choices?: string[];
+            /** Minimum */
+            minimum?: number | null;
+            /** Maximum */
+            maximum?: number | null;
+        };
+        /** FieldUpdate */
+        FieldUpdate: {
+            /** Label */
+            label: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "multiline" | "number" | "checkbox" | "dropdown";
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /**
+             * Personal
+             * @default true
+             */
+            personal: boolean;
+            /**
+             * Visibility
+             * @default restricted
+             * @enum {string}
+             */
+            visibility: "restricted" | "administrative" | "public";
+            /** Choices */
+            choices?: string[];
+            /** Minimum */
+            minimum?: number | null;
+            /** Maximum */
+            maximum?: number | null;
+            /** Version */
+            version: number;
+        };
+        /** FieldView */
+        FieldView: {
+            /** Label */
+            label: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "text" | "multiline" | "number" | "checkbox" | "dropdown";
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /**
+             * Personal
+             * @default true
+             */
+            personal: boolean;
+            /**
+             * Visibility
+             * @default restricted
+             * @enum {string}
+             */
+            visibility: "restricted" | "administrative" | "public";
+            /** Choices */
+            choices: string[];
+            /** Minimum */
+            minimum: number | null;
+            /** Maximum */
+            maximum: number | null;
+            /** Version */
+            version: number;
+            /** Id */
+            id: string;
+            /** Inherited */
+            inherited: boolean;
+            /** Approved */
+            approved: boolean;
         };
         /** Grant */
         Grant: {
@@ -349,6 +533,19 @@ export interface components {
             mappings: components["schemas"]["Mapping"][];
             /** Grants */
             grants: components["schemas"]["Grant"][];
+        };
+        /** Preview */
+        Preview: {
+            /** Manager */
+            manager: boolean;
+            /** Values */
+            values: {
+                [key: string]: components["schemas"]["Value"];
+            };
+            /** Versions */
+            versions: {
+                [key: string]: number;
+            };
         };
         /** Principal */
         Principal: {
@@ -497,6 +694,7 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        Value: string | number | boolean;
     };
     responses: never;
     parameters: never;
@@ -874,6 +1072,240 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    definitions_api_v1_fields__scope___target_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope: "type" | "resource";
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_fields__scope___target_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope: "type" | "resource";
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_api_v1_fields__scope___target_id___field_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope: "type" | "resource";
+                target_id: string;
+                field_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FieldUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_v1_fields__scope___target_id___field_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                scope: "type" | "resource";
+                target_id: string;
+                field_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_resources__resource_id__field_approval__field_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+                field_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Approval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    form_api_v1_resources__resource_id__field_preview_get: {
+        parameters: {
+            query?: {
+                manager?: boolean;
+            };
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FieldView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_resources__resource_id__field_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Preview"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

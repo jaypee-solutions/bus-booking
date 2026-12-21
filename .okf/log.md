@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+* Recorded [booking field revisions](decisions/resource-platform.md), inheritance safeguards,
+  role-specific preview validation and resource approval for each public revision.
+
 * Recorded [resource permissions](decisions/access-and-visibility.md): independent grant paths,
   provider refresh, live revocation and retained commitments.
 

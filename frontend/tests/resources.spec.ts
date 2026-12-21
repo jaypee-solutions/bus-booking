@@ -1,8 +1,47 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import { de } from '../src/de'
 
 test.use({ hasTouch: true })
+
+async function previewFields(page: Page) {
+  const vehicle = page.getByRole('group', { name: de.templates.vehicle, exact: true })
+  await vehicle.getByRole('button', { name: de.fields }).press('Enter')
+  await vehicle.getByLabel(de.fieldLabel).fill('Fahrer')
+  await vehicle.getByLabel(de.fieldRequired).check()
+  await expect(vehicle.getByLabel(de.fieldPersonal)).toBeChecked()
+  await expect(vehicle.getByLabel(de.fieldVisibility)).toHaveValue('restricted')
+  await vehicle.getByRole('button', { name: de.fieldAdd }).tap()
+  await expect(vehicle.getByRole('button', { name: `${de.fieldEdit}: Fahrer` })).toBeVisible()
+  await page.getByRole('link', { name: 'Bus' }).tap()
+  await page.getByRole('button', { name: de.fields }).click()
+  await expect(page.getByText(de.fieldInherited)).toBeVisible()
+  await expect(page.getByRole('button', { name: `${de.fieldEdit}: Fahrer` })).toHaveCount(0)
+  const preview = page.getByRole('group', { name: de.fieldPreview })
+  await preview.getByRole('button', { name: de.fieldPreviewSubmit }).press('Enter')
+  await expect(preview.getByText(de.fieldPreviewErrors.required)).toBeVisible()
+  await preview.getByLabel(/Fahrer/).fill('Beispiel')
+  await preview.getByRole('button', { name: de.fieldPreviewSubmit }).tap()
+  await expect(preview.getByText(de.fieldPreviewOk)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  await page.screenshot({ path: test.info().outputPath('field-preview.png'), fullPage: true })
+  await page.getByRole('link', { name: de.resources }).click()
+  await page.getByRole('link', { name: 'Studio' }).tap()
+  await page.getByRole('button', { name: de.fields }).click()
+  await expect(preview).toBeVisible()
+  await expect(preview.getByLabel(/Fahrer/)).toHaveCount(0)
+  await page.getByLabel(de.fieldLabel).fill('Teilnehmende')
+  await page.getByLabel(de.fieldKind).selectOption('number')
+  await page.getByLabel(de.fieldVisibility).selectOption('public')
+  await page.getByRole('button', { name: de.fieldAdd }).tap()
+  await expect(page.getByText(de.fieldPending)).toBeVisible()
+  await page.getByRole('button', { name: `${de.fieldApprove}: Teilnehmende` }).click()
+  await expect(page.getByText(de.fieldApproved, { exact: true })).toBeVisible()
+  await expect(preview.getByLabel(/Teilnehmende/)).toBeVisible()
+  await page.getByRole('button', { name: de.fields }).click()
+}
+
 test('configure room and vehicle, archive and delegate one resource', async ({
   page,
   request,
@@ -33,7 +72,7 @@ test('configure room and vehicle, archive and delegate one resource', async ({
     await page.getByRole('button', { name: de.createResource }).tap()
     await expect(page.getByRole('link', { name })).toHaveAttribute('href', `/resources/${slug}`)
   }
-  await page.getByRole('link', { name: 'Studio' }).tap()
+  await previewFields(page)
   await expect(page.locator('strong')).toHaveText('Europe/Vienna')
   await page.getByLabel(de.resourceName).fill('Seminarraum')
   await page.getByLabel(de.override).selectOption('America/New_York')
