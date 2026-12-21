@@ -10,7 +10,7 @@ Product and engineering decisions, with links to their requirements and ADRs.
 * [Booking groups](booking-groups.md) -
   Canonical affiliation for club sections and approved outside organizations.
 * [Access and visibility](access-and-visibility.md) -
-  Pocket ID for all users, local access grants and resource-scoped disclosure.
+  Pocket ID, invitation binding, suspension, local grants and resource-scoped disclosure.
 * [Privacy and retention](privacy-and-retention.md) -
   Retention, erasure and backup reconciliation for booking data.
 * [Reservation storage](reservation-storage.md) -

@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+* Recorded [invitation binding and suspension](decisions/access-and-visibility.md), including
+  fresh proof for reactivation and the second administrator sign-in safeguard.
+
 * Recorded [unified sign-in](decisions/access-and-visibility.md) and fresh proof. The
   [prototype review](decisions/resource-platform.md) selected A (Tagesplan) for keyboard and
   touch; real booking flows still require accessibility verification.

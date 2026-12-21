@@ -22,7 +22,14 @@ from tests.resource_booking.test_identity import CLIENT, ISSUER, KEY, signed_tok
 
 def issue(request: _RequestObjectProxy, context: object) -> dict[str, str]:
     role, nonce = parse_qs(request.text)['code'][0].split(':', 1)
-    token = signed_token(nonce=nonce, groups=[role], auth_time=int(time.time()))
+    token = signed_token(
+        sub=role,
+        nonce=nonce,
+        groups=[role],
+        auth_time=int(time.time()),
+        email=f'{role}@example.org',
+        email_verified=True,
+    )
     return {'access_token': 'opaque', 'token_type': 'Bearer', 'id_token': token}
 
 
@@ -31,7 +38,7 @@ ORIGIN = 'https://127.0.0.1:8412'
 
 def authorize(state: str, nonce: str) -> HTMLResponse:
     links = []
-    for role in ('operators', 'unassigned', 'rejected'):
+    for role in ('operators', 'unassigned', 'rejected', 'guest'):
         code = f'{role}:{nonce}' if role != 'rejected' else 'rejected:wrong'
         query = urlencode({'code': code, 'state': state})
         links.append(f'<a href="/admin/callback?{html.escape(query)}">{role}</a>')

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from './api'
 import { Button } from './components/ui/button'
 import { de } from './de'
+import { UserManagement } from './UserManagement'
 
 async function getSession({ signal }: { signal: AbortSignal }) {
   const { data } = await api.GET('/api/v1/session', {
@@ -51,6 +52,7 @@ export function SessionPanel() {
                 <Button type="submit">{de.verify}</Button>
               </form>
             ))}
+          {state === 'admin' && <UserManagement />}
           <form action="/admin/logout" method="post">
             <Button variant="outline" type="submit">
               {de.logout}
