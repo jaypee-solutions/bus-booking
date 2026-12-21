@@ -68,7 +68,8 @@ the absolute path of `frontend/dist` before launching FastAPI. Omit it for an AP
 4. Replace `bus_booking` with `resource_booking` in start commands. Start one worker, verify
    `/healthz`, check the original data and sign in again. Test both logout directions.
    To roll back, stop the worker and restore the old image, command and configuration on the
-   same volume. No schema conversion is required.
+   same volume. Startup adds account tables automatically. Older images do not enforce local
+   suspension. Keep access closed until suspended accounts are blocked at the provider.
 
 ## Pocket ID sign-in
 
@@ -93,6 +94,19 @@ bestätigen** with the real provider. Fresh verification requires `max_age=0` an
 `auth_time` for the same account. Without that proof the challenge fails. Sessions end at ID
 token expiry, logout or worker restart. Use a dedicated origin: logout clears browser storage.
 Keep callback and logout query strings out of proxy logs.
+
+## Manage users
+
+Organization Admins open **Benutzer verwalten**. Paste up to 100 addresses separated by
+commas, semicolons or newlines. Correct all numbered errors before retrying. An invitation
+sends no login email and grants no permissions. Set the name and internal note on the pending
+entry. **Zurückziehen** withdraws an unclaimed invitation.
+
+Only the first sign-in with a matching verified email can claim the invitation. Existing users
+keep their local identity when their email changes. **Sperren** ends all sessions immediately.
+To restore access, confirm your identity, reopen the list and choose **Freischalten**.
+The user must sign in again. Before suspending yourself, have another administrator sign in.
+Deleting a local account does not remove Pocket ID membership. Use suspension to block access.
 
 ## Development
 

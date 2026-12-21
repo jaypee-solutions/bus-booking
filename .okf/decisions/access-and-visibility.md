@@ -11,6 +11,9 @@ sources:
   - id: proof
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0015-session-proof.md
     title: Bind fresh proof to the original browser session
+  - id: binding
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0016-invitation-binding.md
+    title: Keep the same local ID when an invitation is claimed
   - id: disclosure
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0010-disclosure-and-retention.md
     title: Separate public listing, field disclosure and personal-data retention
@@ -29,6 +32,11 @@ Verify provider passkey enforcement separately. A fresh challenge requires the o
 session, the same issuer and subject, current group authority and signed `auth_time` at or after
 the challenge. A new cookie alone is not evidence.[^proof]
 
+Only a new subject can claim an unambiguous invitation. Keep its local ID for restrictive
+references. A changed address cannot relink a user. Suspension ends every session; restoring
+access requires fresh administrator proof and a new user login. Have another administrator
+sign in before self-suspension: evidence does not survive worker restart or token expiry.[^binding]
+
 Managers operate only their assigned resources. [Booking Groups](booking-groups.md) describe
 affiliation, not permissions. Enforce private, listed and listed-with-occupancy visibility on the
 server. Public custom fields need separate field and resource approval. TSV keeps the stricter
@@ -36,5 +44,6 @@ interval-and-group-only plan. Visibility never overrides [retention](privacy-and
 [^disclosure]
 
 [^identity]: Use Pocket ID for everyone and authorize locally
+[^binding]: Keep the same local ID when an invitation is claimed
 [^proof]: Bind fresh proof to the original browser session
 [^disclosure]: Separate public listing, field disclosure and personal-data retention

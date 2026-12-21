@@ -19,9 +19,11 @@ import sqlalchemy as sa
 from authlib.integrations.base_client import OAuthError
 from authlib.integrations.requests_client import OAuth2Session
 from cachetools import TLRUCache, TTLCache
-from fastapi import APIRouter, Form, Request, Response
+from fastapi import APIRouter, Form, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field, SecretStr, StrictInt
+
+from resource_booking.users import Administrator, bind, migrate, scrub_user_audit, users_router
 
 Origin = Annotated[str, Field(pattern=r'^https://[a-zA-Z0-9.-]+(:\d+)?$')]
 Endpoint = Annotated[str, Field(pattern=r'^https://[a-zA-Z0-9.-]+(:\d+)?/[^?#\s]*$')]
@@ -97,6 +99,7 @@ class SessionView(BaseModel):
 @dataclass(frozen=True)
 class _Session:
     identity: _Identity
+    user_id: str
     admin: bool
     verified_until: int
     sid: str | None
@@ -121,6 +124,8 @@ class _Claims(BaseModel):
     events: dict[str, object] | None = None
     nonce: str | None = None
     groups: list[str] = Field(default_factory=list)
+    email: str | None = None
+    email_verified: object = None
 
 
 class _Provider:
@@ -200,6 +205,30 @@ def identity_router(config: PocketID | None, engine: sa.Engine) -> APIRouter:
     router = APIRouter()
     sessions: TLRUCache[str, _Session] = TLRUCache(1024, lambda _, session, now: session.expires, timer=time.time)
     lock = threading.Lock()
+    migrate(engine)
+    origin = config.origin if config else None
+
+    def revoke(user_id: str) -> None:
+        for handle, session in list(sessions.items()):
+            if session.user_id == user_id:
+                sessions.pop(handle, None)
+
+    @contextmanager
+    def authorize(request: Request) -> Generator[Administrator]:
+        with lock:
+            current = sessions.get(request.cookies.get(_SESSION_COOKIE, ''))
+            if not current:
+                raise HTTPException(401, 'expired')
+            if not current.admin or (request.method != 'GET' and request.headers.get('origin') != origin):
+                raise HTTPException(403, 'denied')
+            with engine.begin() as db:
+                if request.method != 'GET':
+                    db.exec_driver_sql('PRAGMA foreign_keys=ON')
+                    db.exec_driver_sql('BEGIN IMMEDIATE')
+                    scrub_user_audit(db)
+                yield Administrator(db, current.user_id, current.verified_until > time.time(), revoke)
+
+    router.include_router(users_router(authorize))
 
     @router.get('/api/v1/session')
     def session_view(request: Request, response: Response) -> SessionView:
@@ -290,7 +319,11 @@ def identity_router(config: PocketID | None, engine: sa.Engine) -> APIRouter:
             return _deny()
         if not claims.sub or claims.nonce != login.nonce or claims.events is not None:
             return _deny()
-        identity = _Identity(provider.config.issuer, claims.sub)
+        return establish_session(request, login, claims, _Identity(provider.config.issuer, claims.sub), token)
+
+    def establish_session(
+        request: Request, login: _Login, claims: _Claims, identity: _Identity, token: str
+    ) -> Response:
         admin = provider.config.admin_group in claims.groups
         old = request.cookies.get(_SESSION_COOKIE, '')
         handle = secrets.token_urlsafe(32)
@@ -303,15 +336,34 @@ def identity_router(config: PocketID | None, engine: sa.Engine) -> APIRouter:
                 if not admin or claims.auth_time is None or not login.started <= claims.auth_time <= claims.iat:
                     sessions.pop(old, None)
                     with engine.begin() as db:
+                        if not admin:
+                            revoke(previous.user_id)
+                            db.exec_driver_sql('UPDATE users SET admin_until=0 WHERE id=?', (previous.user_id,))
                         _audit(db, 'reauthenticate.denied', identity)
                     return _deny()
                 verified_until = login.started + 300
             with engine.begin() as db:
+                db.exec_driver_sql('BEGIN IMMEDIATE')
+                scrub_user_audit(db)
+                user_id = bind(
+                    db,
+                    identity.issuer,
+                    identity.subject,
+                    claims.email if claims.email_verified is True else None,
+                    claims.exp if admin else 0,
+                )
+                if user_id is None:
+                    _audit(db, 'login.suspended', identity)
+                    return _deny()
                 _audit(
                     db, 'reauthenticate' if login.previous else 'login.admin' if admin else 'login.unassigned', identity
                 )
+            if not admin:
+                for key, session in list(sessions.items()):
+                    if session.user_id == user_id and session.admin:
+                        sessions.pop(key, None)
             sessions.pop(old, None)
-            sessions[handle] = _Session(identity, admin, verified_until, claims.sid, claims.exp, token)
+            sessions[handle] = _Session(identity, user_id, admin, verified_until, claims.sid, claims.exp, token)
         response = RedirectResponse('/', status_code=303, headers=_PRIVATE_HEADERS)
         response.delete_cookie(_LOGIN_COOKIE, secure=True, httponly=True)
         response.set_cookie(_SESSION_COOKIE, handle, secure=True, httponly=True)
