@@ -1,5 +1,14 @@
 export const de = {
   title: 'Systemstatus',
+  account: 'Konto',
+  login: 'Mit Pocket ID anmelden',
+  logout: 'Abmelden',
+  expired: 'Sitzung abgelaufen. Bitte erneut anmelden.',
+  unassigned: 'Kein Zugriff. Du bist angemeldet, hast aber noch keine Berechtigungen.',
+  admin: 'Angemeldet als Organisationsadministrator',
+  verify: 'Identität erneut bestätigen',
+  verified: 'Identität bestätigt',
+  unavailable: 'Anmeldestatus konnte nicht abgerufen werden.',
   check: 'Erneut prüfen',
   privacy: 'Datenschutz',
   notice:

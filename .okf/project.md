@@ -19,9 +19,9 @@ The [platform](decisions/resource-platform.md) serves one organization per insta
 product requirements index owns the R1–R3 release boundaries. Domain terms live in `GLOSSARY.md`.
 The `resource-booking` repository contains the `resource_booking` package in `backend/`.[^prd]
 
-The existing service provides SQLite WAL, health reporting and Pocket ID administrator access.
-The target extends [Pocket ID to all users](decisions/access-and-visibility.md), not application
-login links.[^prd] The packaged React start page uses the versioned status API. See the
+The service provides SQLite WAL, health reporting and
+[Pocket ID for all users](decisions/access-and-visibility.md), not application login links.[^prd]
+The packaged React start page uses versioned status and session APIs. See the
 [backend cutover](decisions/backend-cutover.md) before upgrading an installation.
 
 TSV's [Sportbus launch](decisions/launch-and-migration.md) uses a separate initialization and

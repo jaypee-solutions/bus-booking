@@ -46,6 +46,8 @@ def test__application__browser_routes(tmp_path: Path) -> None:
     with TestClient(create_app(Settings(data_dir=tmp_path, frontend_dir=site, pocket_id=None))) as client:
         assert client.get('/').text == '<main>Resource Booking</main>'
         assert client.get('/status').text == '<main>Resource Booking</main>'
+        assert client.get('/api/v1/session').json() == {'state': 'disabled', 'verified': False}
+        assert client.get('/login').status_code == 404
         assert client.get('/assets/app.js').text == 'export {}'
         assert client.get('/healthz').json() == {'status': 'healthy'}
         assert client.post('/api/v1/status').status_code == 405
@@ -119,7 +121,7 @@ def test__application__restart_preserves_committed_state(tmp_path: Path) -> None
     path = tmp_path / 'bus-booking.sqlite3'
     with running_service(tmp_path), closing(sqlite3.connect(path)) as database:
         assert database.execute('PRAGMA journal_mode').fetchone() == ('wal',)
-        assert database.execute("SELECT name FROM sqlite_schema WHERE type = 'table'").fetchall() == []
+        assert database.execute('SELECT * FROM identity_audit').fetchall() == []
         database.execute('CREATE TABLE smoke (value TEXT)')
         database.execute("INSERT INTO smoke VALUES ('committed')")
         database.commit()

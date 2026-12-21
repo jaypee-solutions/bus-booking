@@ -2,6 +2,10 @@
 
 ## 2026-12-21
 
+* Recorded [unified sign-in](decisions/access-and-visibility.md) and fresh proof. The
+  [prototype review](decisions/resource-platform.md) selected A (Tagesplan) for keyboard and
+  touch; real booking flows still require accessibility verification.
+
 * Recorded the [prototype review boundary](decisions/resource-platform.md) and how to replay
   the keyboard and touch journeys separately from the packaged application.
 

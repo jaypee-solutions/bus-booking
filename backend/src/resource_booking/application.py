@@ -14,7 +14,7 @@ from pydantic import BaseModel, DirectoryPath, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.exc import DBAPIError
 
-from resource_booking.admin import PocketID, admin_router
+from resource_booking.identity import PocketID, identity_router
 
 
 class Settings(BaseSettings):
@@ -49,8 +49,7 @@ def create_app(settings: Settings) -> FastAPI:
         connect_args={'timeout': 1},
     )
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    if settings.pocket_id is not None:
-        app.include_router(admin_router(settings.pocket_id, engine))
+    app.include_router(identity_router(settings.pocket_id, engine))
 
     @app.get('/healthz', include_in_schema=False)
     @app.get('/api/v1/status', responses={503: {'model': ServiceHealth}})
