@@ -159,6 +159,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendar */
+        get: operations["calendar_api_v1_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/calendar/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Remember */
+        put: operations["remember_api_v1_calendar_filters_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resources": {
         parameters: {
             query?: never;
@@ -446,6 +480,56 @@ export interface components {
             group: string | null;
             /** Answers */
             answers: components["schemas"]["Answer"][];
+        };
+        /** CalendarEntry */
+        CalendarEntry: {
+            /** Answers */
+            answers: components["schemas"]["Answer"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "timed" | "open" | "all_day";
+            /** Start Utc */
+            start_utc: number;
+            /** End Utc */
+            end_utc: number;
+            /** Group */
+            group: string | null;
+            /** Slug */
+            slug: string;
+            /** Mine */
+            mine: boolean;
+            /** Purpose */
+            purpose: string | null;
+        };
+        /** CalendarFilters */
+        CalendarFilters: {
+            /** Resource */
+            resource: string | null;
+            /** Group */
+            group: string | null;
+            /** Mine */
+            mine: boolean;
+        };
+        /** CalendarPage */
+        CalendarPage: {
+            /** Resources */
+            resources: components["schemas"]["CalendarResource"][];
+            /** Entries */
+            entries: components["schemas"]["CalendarEntry"][];
+            filters: components["schemas"]["CalendarFilters"] | null;
+        };
+        /** CalendarResource */
+        CalendarResource: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Timezone */
+            timezone: string;
+            /** Resource Id */
+            resource_id: string | null;
         };
         /** ChangeGrant */
         ChangeGrant: {
@@ -810,6 +894,8 @@ export interface components {
         };
         /** Occupied */
         Occupied: {
+            /** Answers */
+            answers: components["schemas"]["Answer"][];
             /**
              * Kind
              * @enum {string}
@@ -1470,6 +1556,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BookingView"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_api_v1_calendar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarPage"];
+                };
+            };
+        };
+    };
+    remember_api_v1_calendar_filters_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarFilters"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

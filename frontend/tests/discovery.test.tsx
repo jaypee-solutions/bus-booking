@@ -64,9 +64,19 @@ test('shows upcoming occupancy in resource time and removes it when publication 
       Response.json({
         ...info,
         occupancy: [
-          { start_utc: 0, end_utc: 3600, group: 'Team', kind: 'timed' },
-          { start_utc: 3600, end_utc: 7200, group: null, kind: 'timed' },
-          { start_utc: 7200, end_utc: 82800, group: null, kind: 'open' },
+          {
+            start_utc: 0,
+            end_utc: 3600,
+            group: 'Team',
+            kind: 'timed',
+            answers: [
+              { label: 'Ort', value: 'West' },
+              { label: 'A', value: true },
+              { label: 'B', value: false },
+            ],
+          },
+          { start_utc: 3600, end_utc: 7200, group: null, kind: 'timed', answers: [] },
+          { start_utc: 7200, end_utc: 82800, group: null, kind: 'open', answers: [] },
         ],
       }),
     )
@@ -75,6 +85,9 @@ test('shows upcoming occupancy in resource time and removes it when publication 
     .mockResolvedValueOnce(Response.json(info))
   const client = open(true)
   await screen.findByText(/01:00.*02:00 · Team/)
+  screen.getByText('Ort: West')
+  screen.getByText(`A: ${de.bookYes}`)
+  screen.getByText(`B: ${de.bookNo}`)
   screen.getByText(/02:00.*03:00$/)
   screen.getByText(`01.01.1970, 03:00 – 01.01.1970 · ${de.bookOpenEnd}`)
   await client.invalidateQueries()

@@ -42,6 +42,16 @@ function Plan({
             <li key={entry.start_utc}>
               {period({ ...entry, timezone: zone })}
               {entry.group && ` · ${entry.group}`}
+              {entry.answers.map((answer) => (
+                <span className="block" key={answer.label}>
+                  {answer.label}:{' '}
+                  {typeof answer.value === 'boolean'
+                    ? answer.value
+                      ? de.bookYes
+                      : de.bookNo
+                    : answer.value}
+                </span>
+              ))}
             </li>
           ))}
         </ul>

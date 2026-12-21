@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { createRoot } from 'react-dom/client'
+import { Calendar } from './Calendar'
 import { Discovery, ResourcePage } from './Discovery'
+import { de } from './de'
 import { InventoryPage } from './InventoryPage'
 import { SessionPanel } from './SessionPanel'
 import { StartPage } from './StartPage'
@@ -11,6 +13,9 @@ const layout = createRootRoute()
 function home() {
   return (
     <StartPage>
+      <a className="block py-4 font-semibold" href="/calendar">
+        {de.calendar}
+      </a>
       <Discovery />
       <SessionPanel />
     </StartPage>
@@ -30,6 +35,7 @@ const router = createRouter({
       path: '/resources',
       component: () => <InventoryPage />,
     }),
+    createRoute({ getParentRoute: () => layout, path: '/calendar', component: Calendar }),
     detail,
   ]),
 })
