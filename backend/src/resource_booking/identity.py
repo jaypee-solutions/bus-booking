@@ -9,6 +9,7 @@ import time
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Annotated, Literal, cast
 from urllib.parse import urlencode
@@ -24,8 +25,9 @@ from fastapi import APIRouter, Form, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field, SecretStr, StrictInt
 
+from resource_booking.permissions import has_access, permissions_router, refresh_memberships
 from resource_booking.resources import resources_router, scrub_resource_audit
-from resource_booking.users import Administrator, bind, migrate, scrub_user_audit, users_router
+from resource_booking.users import Actor, bind, migrate, scrub_user_audit, users_router
 
 Origin = Annotated[str, Field(pattern=r'^https://[a-zA-Z0-9.-]+(:\d+)?$')]
 Endpoint = Annotated[str, Field(pattern=r'^https://[a-zA-Z0-9.-]+(:\d+)?/[^?#\s]*$')]
@@ -94,7 +96,7 @@ class _Identity:
 class SessionView(BaseModel):
     """The browser needs capabilities, not provider identifiers or tokens."""
 
-    state: Literal['disabled', 'anonymous', 'expired', 'unassigned', 'admin']
+    state: Literal['disabled', 'anonymous', 'expired', 'unassigned', 'assigned', 'admin']
     verified: bool = False
 
 
@@ -216,12 +218,12 @@ def identity_router(config: PocketID | None, engine: sa.Engine, site: Path | Non
                 sessions.pop(handle, None)
 
     @contextmanager
-    def authorize(request: Request) -> Generator[Administrator]:
+    def authorize(request: Request, *, scoped: bool = False) -> Generator[Actor]:
         with lock:
             current = sessions.get(request.cookies.get(_SESSION_COOKIE, ''))
             if not current:
                 raise HTTPException(401, 'expired')
-            if not current.admin or (request.method != 'GET' and request.headers.get('origin') != origin):
+            if not (current.admin or scoped) or (request.method != 'GET' and request.headers.get('origin') != origin):
                 raise HTTPException(403, 'denied')
             with engine.begin() as db:
                 if request.method != 'GET':
@@ -229,10 +231,13 @@ def identity_router(config: PocketID | None, engine: sa.Engine, site: Path | Non
                     db.exec_driver_sql('BEGIN IMMEDIATE')
                     scrub_user_audit(db)
                     scrub_resource_audit(db)
-                yield Administrator(db, current.user_id, current.verified_until > time.time(), revoke)
+                elif scoped:
+                    db.exec_driver_sql('BEGIN')
+                yield Actor(db, current.user_id, current.verified_until > time.time(), revoke, current.admin)
 
     router.include_router(users_router(authorize))
-    router.include_router(resources_router(authorize, site))
+    router.include_router(permissions_router(authorize))
+    router.include_router(resources_router(authorize, site, partial(authorize, scoped=True)))
 
     @router.get('/api/v1/session')
     def session_view(request: Request, response: Response) -> SessionView:
@@ -242,11 +247,12 @@ def identity_router(config: PocketID | None, engine: sa.Engine, site: Path | Non
         handle = request.cookies.get(_SESSION_COOKIE)
         with lock:
             current = sessions.get(handle or '')
-        if not current:
-            return SessionView(state='expired' if handle else 'anonymous')
-        return SessionView(
-            state='admin' if current.admin else 'unassigned', verified=current.verified_until > time.time()
-        )
+            if not current:
+                return SessionView(state='expired' if handle else 'anonymous')
+            if current.admin:
+                return SessionView(state='admin', verified=current.verified_until > time.time())
+            with engine.connect() as db:
+                return SessionView(state='assigned' if has_access(db, current.user_id) else 'unassigned')
 
     with engine.begin() as db:
         db.exec_driver_sql(
@@ -360,9 +366,9 @@ def identity_router(config: PocketID | None, engine: sa.Engine, site: Path | Non
                 if user_id is None:
                     _audit(db, 'login.suspended', identity)
                     return _deny()
-                _audit(
-                    db, 'reauthenticate' if login.previous else 'login.admin' if admin else 'login.unassigned', identity
-                )
+                refresh_memberships(db, user_id, claims.groups)
+                action = 'login.admin' if admin else 'login.assigned' if has_access(db, user_id) else 'login.unassigned'
+                _audit(db, 'reauthenticate' if login.previous else action, identity)
             if not admin:
                 for key, session in list(sessions.items()):
                     if session.user_id == user_id and session.admin:

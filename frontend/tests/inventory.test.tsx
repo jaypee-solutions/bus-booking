@@ -21,8 +21,11 @@ const item = {
   timezone: null,
   effective_timezone: 'UTC',
   bookable: false,
+  manageable: true,
+  access_losses: 0,
 }
 const inventory = {
+  admin: true,
   organization: { language: 'de-DE', timezone: 'UTC', version: 1 },
   timezones: ['UTC', 'Europe/Berlin'],
   resources: [item],
@@ -141,6 +144,33 @@ test('preserves invalid slugs for correction and only deletes on confirmation', 
   fireEvent.click(button(de.removeResource))
   await screen.findByText(de.inventoryError)
   expect(screen.queryByText('private')).toBeNull()
+})
+
+test.each(['list', 'manager', 'booker'])('limits scoped controls: %s', async (mode) => {
+  transport.mockResolvedValueOnce(
+    Response.json({
+      ...inventory,
+      admin: false,
+      types: [],
+      resources: [
+        {
+          ...item,
+          state: 'active',
+          bookable: true,
+          manageable: mode !== 'booker',
+          access_losses: mode === 'manager' ? 2 : 0,
+        },
+      ],
+    }),
+  )
+  open(mode === 'list' ? undefined : 'west')
+  await screen.findByText('West')
+  screen.getByRole('heading', { name: de.myResources })
+  expect(screen.queryByText(de.removeResource)).toBeNull()
+  expect(screen.queryByLabelText(de.language)).toBeNull()
+  expect(screen.queryByLabelText(de.state)).toBeNull()
+  expect(Boolean(screen.queryByLabelText(de.override))).toBe(mode === 'manager')
+  expect(Boolean(screen.queryByText(`${de.losses}: 2`))).toBe(mode === 'manager')
 })
 
 test('shows timezone differences, confirms lifecycle changes and makes archive read-only', async () => {

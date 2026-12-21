@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+* Recorded [resource permissions](decisions/access-and-visibility.md): independent grant paths,
+  provider refresh, live revocation and retained commitments.
+
 * Recorded [permanent resource URLs and lifecycle](decisions/resource-platform.md), including
   archival, deletion protection and timezone inheritance.
 

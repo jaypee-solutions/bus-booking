@@ -14,7 +14,8 @@ from fastapi.responses import FileResponse
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 
-from resource_booking.users import Administrator
+from resource_booking.permissions import has_access
+from resource_booking.users import Actor
 
 _ZONES = sorted(available_timezones() - {'localtime', 'posixrules'})
 
@@ -73,9 +74,12 @@ class Resource(ResourceChange):
     slug: str
     effective_timezone: str
     bookable: bool
+    manageable: bool
+    access_losses: int
 
 
 class Inventory(BaseModel):
+    admin: bool
     organization: Organization
     types: list[ResourceType]
     resources: list[Resource]
@@ -89,29 +93,37 @@ def scrub_resource_audit(db: sa.Connection) -> None:
     )
 
 
-def _audit(actor: Administrator, target: str, action: str) -> None:
+def _audit(actor: Actor, target: str, action: str) -> None:
     actor.db.exec_driver_sql(
         'INSERT INTO resource_audit(actor,target,action) VALUES (?,?,?)', (actor.id, target, action)
     )
 
 
-def _inventory(db: sa.Connection, slug: str | None) -> Inventory:
+def _inventory(actor: Actor, slug: str | None) -> Inventory:
+    db = actor.db
     organization = Organization.model_validate(
         db.exec_driver_sql('SELECT * FROM organization').one(), from_attributes=True
     )
-    select = (
-        'SELECT r.*, t.name AS type_name, coalesce(r.timezone, ?) AS effective_timezone, '
-        "r.state='active' AS bookable FROM resources r JOIN resource_types t ON t.id=r.type_id "
+    resources = db.exec_driver_sql(
+        """
+        SELECT r.*, t.name AS type_name, coalesce(r.timezone, ?) AS effective_timezone,
+               r.state='active' AS bookable, (? OR a.manager) AS manageable, coalesce(l.total,0) AS access_losses
+        FROM resources r JOIN resource_types t ON t.id=r.type_id
+        LEFT JOIN visible_resources a ON a.resource_id=r.id AND a.user_id=?
+        LEFT JOIN access_losses l ON l.resource_id=r.id AND (? OR a.manager)
+        WHERE (? OR a.user_id IS NOT NULL)
+          AND (? IS NULL OR r.slug=?) ORDER BY r.name,r.slug
+    """,
+        (organization.timezone, actor.admin, actor.id, actor.admin, actor.admin, slug, slug),
     )
-    if slug is None:
-        resources = db.exec_driver_sql(select + 'ORDER BY r.name,r.slug', (organization.timezone,))
-    else:
-        resources = db.exec_driver_sql(select + 'WHERE r.slug=?', (organization.timezone, slug))
     items = [Resource.model_validate(row, from_attributes=True, strict=False) for row in resources]
+    if not items and not actor.admin:
+        raise HTTPException(403, 'denied')
     if slug is not None and not items:
         raise HTTPException(404, 'missing')
-    types = db.exec_driver_sql('SELECT * FROM resource_types ORDER BY name_key') if slug is None else ()
+    types = db.exec_driver_sql('SELECT * FROM resource_types ORDER BY name_key') if actor.admin and slug is None else ()
     return Inventory(
+        admin=actor.admin,
         organization=organization,
         types=[ResourceType.model_validate(row, from_attributes=True) for row in types],
         resources=items,
@@ -135,7 +147,9 @@ def _editable(db: sa.Connection, resource_id: str, version: int) -> sa.Row:
 
 
 def resources_router(
-    authorize: Callable[[Request], AbstractContextManager[Administrator]], site: Path | None
+    authorize: Callable[[Request], AbstractContextManager[Actor]],
+    site: Path | None,
+    scoped: Callable[[Request], AbstractContextManager[Actor]],
 ) -> APIRouter:
     router = APIRouter()
     if site is not None:
@@ -144,19 +158,22 @@ def resources_router(
         @router.get('/resources', include_in_schema=False)
         @router.get('/resources/{slug}', include_in_schema=False)
         def page(request: Request, slug: str | None = None) -> FileResponse:
-            with authorize(request) as actor:
-                if (
-                    slug is not None
-                    and not actor.db.exec_driver_sql('SELECT 1 FROM resources WHERE slug=?', (slug,)).first()
-                ):
-                    raise HTTPException(404, 'missing')
+            with scoped(request) as actor:
+                if actor.admin:
+                    if (
+                        slug is not None
+                        and not actor.db.exec_driver_sql('SELECT 1 FROM resources WHERE slug=?', (slug,)).first()
+                    ):
+                        raise HTTPException(404, 'missing')
+                elif not has_access(actor.db, actor.id, slug):
+                    raise HTTPException(403, 'denied')
                 return FileResponse(index, headers={'Cache-Control': 'no-store'})
 
     @router.get('/api/v1/resources')
     def inventory(request: Request, response: Response, slug: str | None = None) -> Inventory:
         response.headers['Cache-Control'] = 'no-store'
-        with authorize(request) as actor:
-            return _inventory(actor.db, slug)
+        with scoped(request) as actor:
+            return _inventory(actor, slug)
 
     @router.put('/api/v1/organization', status_code=204)
     def configure(request: Request, settings: Organization) -> None:
@@ -219,8 +236,18 @@ def resources_router(
 
     @router.put('/api/v1/resources/{resource_id}', status_code=204)
     def edit(request: Request, resource_id: str, change: ResourceChange) -> None:
-        with authorize(request) as actor:
+        with scoped(request) as actor:
+            if (
+                not actor.admin
+                and not actor.db.exec_driver_sql(
+                    'SELECT 1 FROM resource_access WHERE resource_id=? AND user_id=? AND manager',
+                    (resource_id, actor.id),
+                ).first()
+            ):
+                raise HTTPException(403, 'denied')
             previous = _editable(actor.db, resource_id, change.version)
+            if not actor.admin and (change.name != previous.name or change.state != previous.state):
+                raise HTTPException(403, 'denied')
             if (
                 change.state in ('archived', 'draft')
                 and actor.db.exec_driver_sql(

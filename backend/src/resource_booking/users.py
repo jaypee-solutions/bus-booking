@@ -41,11 +41,12 @@ class User(Update):
 
 
 @dataclass(frozen=True)
-class Administrator:
+class Actor:
     db: sa.Connection
     id: str
     verified: bool
     revoke: Callable[[str], None]
+    admin: bool
 
 
 def migrate(engine: sa.Engine) -> None:
@@ -120,7 +121,7 @@ def bind(db: sa.Connection, issuer: str, subject: str, verified_email: str | Non
     return user_id
 
 
-def _invite(actor: Administrator, batch: Invitations) -> None:
+def _invite(actor: Actor, batch: Invitations) -> None:
     addresses: set[str] = set()
     errors: dict[int, str] = {}
     for index, value in enumerate(batch.addresses):
@@ -145,14 +146,14 @@ def _invite(actor: Administrator, batch: Invitations) -> None:
         _audit(actor.db, actor.id, target, 'invite')
 
 
-def _target(actor: Administrator, user_id: str, version: int) -> sa.Row:
+def _target(actor: Actor, user_id: str, version: int) -> sa.Row:
     row = actor.db.exec_driver_sql('SELECT * FROM users WHERE id=? AND version=?', (user_id, version)).first()
     if row is None:
         raise HTTPException(409, 'changed')
     return row
 
 
-def _protect_admin(actor: Administrator, target: sa.Row) -> None:
+def _protect_admin(actor: Actor, target: sa.Row) -> None:
     if (
         target.id == actor.id
         and not actor.db.exec_driver_sql(
@@ -163,7 +164,7 @@ def _protect_admin(actor: Administrator, target: sa.Row) -> None:
         raise HTTPException(409, 'last_admin')
 
 
-def users_router(authorize: Callable[[Request], AbstractContextManager[Administrator]]) -> APIRouter:
+def users_router(authorize: Callable[[Request], AbstractContextManager[Actor]]) -> APIRouter:
     router = APIRouter(prefix='/api/v1/users')
 
     @router.get('')

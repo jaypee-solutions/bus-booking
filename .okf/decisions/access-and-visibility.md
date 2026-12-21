@@ -14,6 +14,9 @@ sources:
   - id: binding
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0016-invitation-binding.md
     title: Keep the same local ID when an invitation is claimed
+  - id: permissions
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0018-resource-permissions.md
+    title: Resolve resource permissions on each operation
   - id: disclosure
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0010-disclosure-and-retention.md
     title: Separate public listing, field disclosure and personal-data retention
@@ -37,6 +40,11 @@ references. A changed address cannot relink a user. Suspension ends every sessio
 access requires fresh administrator proof and a new user login. Have another administrator
 sign in before self-suspension: evidence does not survive worker restart or token expiry.[^binding]
 
+Check direct and Access Group grants on each request. Require fresh administrator proof for
+additions. Refresh exact Pocket ID mappings at login, independently of manual membership.
+Removing the last path immediately blocks access without cancelling commitments. Managers see
+the affected count, not a list of unrelated identities.[^permissions]
+
 Managers operate only their assigned resources. [Booking Groups](booking-groups.md) describe
 affiliation, not permissions. Enforce private, listed and listed-with-occupancy visibility on the
 server. Public custom fields need separate field and resource approval. TSV keeps the stricter
@@ -46,4 +54,5 @@ interval-and-group-only plan. Visibility never overrides [retention](privacy-and
 [^identity]: Use Pocket ID for everyone and authorize locally
 [^binding]: Keep the same local ID when an invitation is claimed
 [^proof]: Bind fresh proof to the original browser session
+[^permissions]: Resolve resource permissions on each operation
 [^disclosure]: Separate public listing, field disclosure and personal-data retention

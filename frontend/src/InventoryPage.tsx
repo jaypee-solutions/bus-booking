@@ -191,6 +191,11 @@ function Summary({ item, organization }: { item: Item; organization: Schema['Org
         {item.type_name} · {de.states[item.state]}
       </p>
       <p>{item.bookable ? de.bookable : de.blocked}</p>
+      {item.access_losses > 0 && (
+        <p role="status">
+          {de.losses}: {item.access_losses}
+        </p>
+      )}
       <p>
         {de.timezone}: <strong>{item.effective_timezone}</strong>
       </p>
@@ -202,7 +207,7 @@ function Summary({ item, organization }: { item: Item; organization: Schema['Org
     </div>
   )
 }
-function List({ resources: items, organization }: Inventory) {
+function List({ resources: items, organization, admin }: Inventory) {
   const save = useSave()
   return (
     <section className="panel grid gap-5">
@@ -213,7 +218,7 @@ function List({ resources: items, organization }: Inventory) {
             <a href={`/resources/${item.slug}`}>{item.name}</a>
           </h2>
           <Summary item={item} organization={organization} />
-          {item.state !== 'archived' && (
+          {admin && item.state !== 'archived' && (
             <Button
               variant="outline"
               disabled={save.isPending}
@@ -244,7 +249,7 @@ function Detail({ item, inventory }: { item: Item; inventory: Inventory }) {
     <section className="panel grid gap-4">
       <h2>{item.name}</h2>
       <Summary item={item} organization={inventory.organization} />
-      {item.state !== 'archived' && (
+      {item.manageable && item.state !== 'archived' && (
         <form
           className="grid gap-4"
           onSubmit={handleSubmit((values) => {
@@ -263,14 +268,18 @@ function Detail({ item, inventory }: { item: Item; inventory: Inventory }) {
             )
           })}
         >
-          <label>
-            {de.resourceName}
-            <input {...nameRules} {...register('name')} />
-          </label>
-          <label>
-            {de.state}
-            <select {...register('state')}>{options(de.states)}</select>
-          </label>
+          {inventory.admin && (
+            <>
+              <label>
+                {de.resourceName}
+                <input {...nameRules} {...register('name')} />
+              </label>
+              <label>
+                {de.state}
+                <select {...register('state')}>{options(de.states)}</select>
+              </label>
+            </>
+          )}
           <label>
             {de.override}
             <select {...register('timezone')}>
@@ -315,6 +324,7 @@ export function InventoryPage({ slug }: { slug?: string }) {
     },
   })
   const inventory = query.data
+  const title = inventory?.admin === false ? de.myResources : de.resources
   const language =
     navigator.languages.find((locale) => Object.hasOwn(de.locales, locale)) ??
     inventory?.organization.language
@@ -325,9 +335,9 @@ export function InventoryPage({ slug }: { slug?: string }) {
     >
       <nav className="flex flex-wrap gap-4">
         <a href="/">{de.home}</a>
-        {slug && <a href="/resources">{de.resources}</a>}
+        {slug && <a href="/resources">{title}</a>}
       </nav>
-      <h1>{de.resources}</h1>
+      <h1>{title}</h1>
       {query.isError ? (
         <p role="alert">
           {de.inventoryError} <Button onClick={() => query.refetch()}>{de.check}</Button>
@@ -343,9 +353,13 @@ export function InventoryPage({ slug }: { slug?: string }) {
       ) : (
         <>
           <List {...inventory} />
-          {inventory.types.length > 0 && <Create types={inventory.types} />}
-          <Types types={inventory.types} />
-          <Defaults key={inventory.organization.version} {...inventory} />
+          {inventory.admin && (
+            <>
+              {inventory.types.length > 0 && <Create types={inventory.types} />}
+              <Types types={inventory.types} />
+              <Defaults key={inventory.organization.version} {...inventory} />
+            </>
+          )}
         </>
       )}
     </main>
