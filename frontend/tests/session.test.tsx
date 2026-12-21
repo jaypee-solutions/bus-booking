@@ -30,6 +30,12 @@ test.each(['anonymous', 'expired'])('offers one sign-in for %s sessions', async 
   expect(screen.queryByText('Abmelden')).toBeNull()
 })
 
+test('assigned users get resource navigation without policy administration', async () => {
+  openAccount('assigned')
+  expect((await screen.findByRole('link')).getAttribute('href')).toBe('/resources')
+  expect(screen.queryByText('Berechtigungen verwalten')).toBeNull()
+})
+
 test('removes administrator controls after revocation and hides a disabled provider', async () => {
   const client = openAccount('admin')
   await screen.findByText('Identität erneut bestätigen')

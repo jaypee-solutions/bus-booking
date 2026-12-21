@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from './api'
 import { Button } from './components/ui/button'
 import { de } from './de'
+import { Permissions } from './Permissions'
 import { UserManagement } from './UserManagement'
 
 async function getSession({ signal }: { signal: AbortSignal }) {
@@ -52,11 +53,14 @@ export function SessionPanel() {
                 <Button type="submit">{de.verify}</Button>
               </form>
             ))}
+          {(state === 'admin' || state === 'assigned') && (
+            <a className="block py-3 font-semibold" href="/resources">
+              {state === 'admin' ? de.resources : de.myResources}
+            </a>
+          )}
           {state === 'admin' && (
             <>
-              <a className="block py-3 font-semibold" href="/resources">
-                {de.resources}
-              </a>
+              <Permissions />
               <UserManagement />
             </>
           )}

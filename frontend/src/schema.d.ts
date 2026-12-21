@@ -36,6 +36,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Permissions */
+        get: operations["permissions_api_v1_permissions_get"];
+        put?: never;
+        /** Update */
+        post: operations["update_api_v1_permissions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/resources": {
         parameters: {
             query?: never;
@@ -161,6 +179,76 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ChangeGrant */
+        ChangeGrant: {
+            /** Resource Id */
+            resource_id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "booker" | "manager";
+            /** User Id */
+            user_id: string | null;
+            /** Group Id */
+            group_id: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "grant";
+            /** Remove */
+            remove: boolean;
+        };
+        /** ChangeMapping */
+        ChangeMapping: {
+            /** Group Id */
+            group_id: string;
+            /** Provider */
+            provider: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "mapping";
+            /** Remove */
+            remove: boolean;
+        };
+        /** ChangeMember */
+        ChangeMember: {
+            /** Group Id */
+            group_id: string;
+            /** User Id */
+            user_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "member";
+            /** Remove */
+            remove: boolean;
+        };
+        /** Choice */
+        Choice: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /** Grant */
+        Grant: {
+            /** Resource Id */
+            resource_id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "booker" | "manager";
+            /** User Id */
+            user_id: string | null;
+            /** Group Id */
+            group_id: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -168,6 +256,8 @@ export interface components {
         };
         /** Inventory */
         Inventory: {
+            /** Admin */
+            admin: boolean;
             organization: components["schemas"]["Organization"];
             /** Types */
             types: components["schemas"]["ResourceType"][];
@@ -184,6 +274,35 @@ export interface components {
             note: string;
             /** Addresses */
             addresses: string[];
+        };
+        /** Mapping */
+        Mapping: {
+            /** Group Id */
+            group_id: string;
+            /** Provider */
+            provider: string;
+        };
+        /** Member */
+        Member: {
+            /** Group Id */
+            group_id: string;
+            /** User Id */
+            user_id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "manual" | "provider";
+        };
+        /** NewGroup */
+        NewGroup: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "group";
+            /** Name */
+            name: string;
         };
         /** NewResource */
         NewResource: {
@@ -215,6 +334,33 @@ export interface components {
             timezone: string;
             /** Version */
             version: number;
+        };
+        /** PermissionsView */
+        PermissionsView: {
+            /** Users */
+            users: components["schemas"]["Principal"][];
+            /** Groups */
+            groups: components["schemas"]["Choice"][];
+            /** Resources */
+            resources: components["schemas"]["Choice"][];
+            /** Members */
+            members: components["schemas"]["Member"][];
+            /** Mappings */
+            mappings: components["schemas"]["Mapping"][];
+            /** Grants */
+            grants: components["schemas"]["Grant"][];
+        };
+        /** Principal */
+        Principal: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "pending" | "suspended";
         };
         /** Rename */
         Rename: {
@@ -248,6 +394,10 @@ export interface components {
             effective_timezone: string;
             /** Bookable */
             bookable: boolean;
+            /** Manageable */
+            manageable: boolean;
+            /** Access Losses */
+            access_losses: number;
         };
         /** ResourceChange */
         ResourceChange: {
@@ -297,7 +447,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "disabled" | "anonymous" | "expired" | "unassigned" | "admin";
+            state: "disabled" | "anonymous" | "expired" | "unassigned" | "assigned" | "admin";
             /**
              * Verified
              * @default false
@@ -452,6 +602,57 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    permissions_api_v1_permissions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionsView"];
+                };
+            };
+        };
+    };
+    update_api_v1_permissions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewGroup"] | components["schemas"]["ChangeMember"] | components["schemas"]["ChangeMapping"] | components["schemas"]["ChangeGrant"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

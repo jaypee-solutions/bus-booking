@@ -38,7 +38,7 @@ ORIGIN = 'https://127.0.0.1:8412'
 
 def authorize(state: str, nonce: str) -> HTMLResponse:
     links = []
-    for role in ('operators', 'unassigned', 'rejected', 'guest'):
+    for role in ('operators', 'unassigned', 'rejected', 'guest', 'caretaker'):
         code = f'{role}:{nonce}' if role != 'rejected' else 'rejected:wrong'
         query = urlencode({'code': code, 'state': state})
         links.append(f'<a href="/admin/callback?{html.escape(query)}">{role}</a>')

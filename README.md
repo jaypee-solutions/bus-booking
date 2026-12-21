@@ -108,6 +108,17 @@ To restore access, confirm your identity, reopen the list and choose **Freischal
 The user must sign in again. Before suspending yourself, have another administrator sign in.
 Deleting a local account does not remove Pocket ID membership. Use suspension to block access.
 
+## Delegate resource access
+
+As an Organization Admin, choose **Identität erneut bestätigen**, then **Berechtigungen verwalten**.
+Grant **Buchen** or **Verwalten** on one resource to a user or an Access Group. Invitations
+take effect only once claimed. Add members manually or map an exact Pocket ID group name.
+New mappings apply at next sign-in. Removing a mapping does not remove manual memberships.
+
+Check all direct and inherited paths before revoking access. The last removal takes effect on
+the next request. Under **Meine Ressourcen**, managers can change the assigned timezone and see
+counts of retained commitments whose owners lost access. Revocation never cancels a booking.
+
 ## Manage resources
 
 Open **Ressourcen verwalten** as an Organization Admin. Set **Sprache und Region** and
