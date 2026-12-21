@@ -11,6 +11,9 @@ sources:
   - id: frontend
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0007-react-fastapi.md
     title: Build the browser interface separately and deploy it with FastAPI
+  - id: fields
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0019-booking-field-revisions.md
+    title: Bind disclosure approval to a resource and field revision
   - id: lifecycle
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0017-resource-lifecycle.md
     title: Reserve resource URLs permanently and archive without rewriting history
@@ -30,9 +33,13 @@ allow new reservations. Inactivation retains commitments; archival is final and 
 ongoing or future commitments. Even cancelled intervals prevent deletion. A missing timezone
 override follows the organization default without shifting stored UTC instants.[^lifecycle]
 
-Resource Types and resources supply versioned fields. Category is navigation only. Resource
-settings override inherited type and organization defaults. Never retroactively invalidate an
-existing booking. See `docs/adr/0009-resource-configuration.md` for the policy boundary.
+Resource Types supply versioned fields. Resources may add fields but cannot override them.
+Check label collisions in both directions. Keep old revisions for historical answers; validate
+new input against the current role-visible set. Public eligibility needs separate resource
+approval for each revision. Never store preview answers.[^fields]
+
+Category is navigation only. Resource settings override inherited type and organization policy
+defaults. Never retroactively invalidate an existing booking.
 
 Build the React and TypeScript frontend with Vite and pnpm. Serve it with the FastAPI
 modular monolith under one origin, one image and a typed `/api/v1` contract. Enforce
@@ -56,5 +63,6 @@ as launch dependencies.
 
 [^resources]: Reserve one exclusive resource per booking
 [^lifecycle]: Reserve resource URLs permanently and archive without rewriting history
+[^fields]: Bind disclosure approval to a resource and field revision
 [^frontend]: Build the browser interface separately and deploy it with FastAPI
 [^prototype]: Keep booking simulations outside the deployed application

@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { api } from './api'
+import { BookingFields } from './BookingFields'
 import { Button } from './components/ui/button'
 import { de } from './de'
 import type { components } from './schema'
@@ -112,28 +113,34 @@ function Types({ types }: Pick<Inventory, 'types'>) {
         </Button>
       </form>
       {types.map((type) => (
-        <form
+        <fieldset
           key={`${type.id}:${type.version}`}
-          className="grid gap-3 border-t border-border pt-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            const name = String(new FormData(event.currentTarget).get('name'))
-            save.mutate(() =>
-              api.PUT('/api/v1/resource-types/{type_id}', {
-                params: { path: { type_id: type.id } },
-                body: { name, version: type.version },
-              }),
-            )
-          }}
+          className="grid min-w-0 gap-3"
+          aria-label={type.name}
         >
-          <label>
-            {de.typeName} · {de.templates[type.template]}
-            <input {...nameRules} name="name" defaultValue={type.name} />
-          </label>
-          <Button variant="outline" disabled={save.isPending} type="submit">
-            {de.save}
-          </Button>
-        </form>
+          <form
+            className="grid gap-3 border-t border-border pt-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const name = String(new FormData(event.currentTarget).get('name'))
+              save.mutate(() =>
+                api.PUT('/api/v1/resource-types/{type_id}', {
+                  params: { path: { type_id: type.id } },
+                  body: { name, version: type.version },
+                }),
+              )
+            }}
+          >
+            <label>
+              {de.typeName} · {de.templates[type.template]}
+              <input {...nameRules} name="name" defaultValue={type.name} />
+            </label>
+            <Button variant="outline" disabled={save.isPending} type="submit">
+              {de.save}
+            </Button>
+          </form>
+          <BookingFields scope="type" id={type.id} />
+        </fieldset>
       ))}
       {save.isError && <p role="alert">{save.error.message}</p>}
     </section>
@@ -345,11 +352,18 @@ export function InventoryPage({ slug }: { slug?: string }) {
       ) : !inventory ? (
         <p role="status">{de.inventoryLoading}</p>
       ) : slug ? (
-        <Detail
-          item={inventory.resources[0]}
-          key={inventory.resources[0].version}
-          inventory={inventory}
-        />
+        <>
+          <Detail
+            item={inventory.resources[0]}
+            key={inventory.resources[0].version}
+            inventory={inventory}
+          />
+          {inventory.admin && inventory.resources[0].state !== 'archived' && (
+            <section className="panel">
+              <BookingFields scope="resource" id={inventory.resources[0].id} />
+            </section>
+          )}
+        </>
       ) : (
         <>
           <List {...inventory} />

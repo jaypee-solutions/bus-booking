@@ -133,6 +133,19 @@ and Switzerland. The initial timezone is UTC.
 4. Choose **Inaktiv** to stop new bookings without disturbing commitments. Archiving is final.
    Resolve current and future reservations first. Retained bookings prevent deletion.
 
+## Configure booking fields
+
+Open **Zusatzfelder** under a resource type to define fields shared by all its resources.
+For example, add **Fahrer** as a required text field on the vehicle type. On a resource page,
+open **Zusatzfelder** to add local fields or preview the form as a Booker or manager.
+Inherited fields can only be edited on the type. **Eingaben prüfen** validates sample answers
+without saving them or reserving the resource.
+
+Use one choice per line for dropdowns. Text limits count characters; number limits are inclusive.
+A required checkbox must be checked. Administrative fields appear only in the management preview.
+Fields start restricted and personal. Public visibility also requires **Öffentlich freigeben**
+on each resource, again after every edit. This does not publish an occupancy plan.
+
 ## Development
 
 This project uses [uv](https://docs.astral.sh/uv/) for environments and dependencies. Run every
