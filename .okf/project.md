@@ -21,7 +21,7 @@ The `resource-booking` repository contains the `resource_booking` package in `ba
 
 The existing service provides SQLite WAL, health reporting and Pocket ID administrator access.
 The target extends [Pocket ID to all users](decisions/access-and-visibility.md), not application
-login links. The React application is planned.[^prd] See the
+login links.[^prd] The packaged React start page uses the versioned status API. See the
 [backend cutover](decisions/backend-cutover.md) before upgrading an installation.
 
 TSV's [Sportbus launch](decisions/launch-and-migration.md) uses a separate initialization and

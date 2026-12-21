@@ -25,6 +25,42 @@ def test__settings__rejects_missing_volume(tmp_path: Path, monkeypatch: pytest.M
         Settings()
 
 
+def test__application__public_availability(tmp_path: Path) -> None:
+    with TestClient(create_app(Settings(data_dir=tmp_path))) as client:
+        response = client.get('/api/v1/status')
+        assert response.status_code == 200
+        assert response.json() == {'status': 'healthy'}
+        assert response.headers['cache-control'] == 'no-store'
+        (tmp_path / 'bus-booking.sqlite3').unlink()
+        unavailable = client.get('/api/v1/status')
+        assert unavailable.status_code == 503
+        assert unavailable.json() == {'status': 'unhealthy'}
+
+
+def test__application__browser_routes(tmp_path: Path) -> None:
+    site = tmp_path / 'site'
+    assets = site / 'assets'
+    assets.mkdir(parents=True)
+    (site / 'index.html').write_text('<main>Resource Booking</main>')
+    (assets / 'app.js').write_text('export {}')
+    with TestClient(create_app(Settings(data_dir=tmp_path, frontend_dir=site, pocket_id=None))) as client:
+        assert client.get('/').text == '<main>Resource Booking</main>'
+        assert client.get('/status').text == '<main>Resource Booking</main>'
+        assert client.get('/assets/app.js').text == 'export {}'
+        assert client.get('/healthz').json() == {'status': 'healthy'}
+        assert client.post('/api/v1/status').status_code == 405
+
+
+@pytest.mark.parametrize(
+    'path', ['/api/v1/missing', '/admin/callback', '/admin/backchannel-logout', '/assets/missing.js']
+)
+def test__application__missing_routes_are_not_browser_pages(tmp_path: Path, path: str) -> None:
+    (tmp_path / 'assets').mkdir()
+    (tmp_path / 'index.html').write_text('<main>Resource Booking</main>')
+    with TestClient(create_app(Settings(data_dir=tmp_path, frontend_dir=tmp_path, pocket_id=None))) as client:
+        assert client.get(path, headers={'Accept': 'text/html'}).status_code == 404
+
+
 def test__application__health_tracks_storage(tmp_path: Path) -> None:
     path = tmp_path / 'bus-booking.sqlite3'
     with TestClient(create_app(Settings(data_dir=tmp_path))) as client:

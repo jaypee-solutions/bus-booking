@@ -166,6 +166,10 @@ cython_debug/
 /assets/
 coverage.coverage
 .data/
+/frontend/node_modules/
+/frontend/coverage/
+/frontend/test-results/
+/frontend/playwright-report/
 
 # APM dependencies and generated skills
 /apm_modules/

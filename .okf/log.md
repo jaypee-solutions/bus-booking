@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+* Added the [browser contract](decisions/resource-platform.md) generation and packaged status
+  page check. Browser paths are explicit; unknown API and identity routes remain errors.
+
 * Recorded the [backend cutover](decisions/backend-cutover.md): new project and configuration
   names, unchanged database and Pocket ID registration.
 

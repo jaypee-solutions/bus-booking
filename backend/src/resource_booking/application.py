@@ -3,11 +3,14 @@
 import sqlite3
 
 from contextlib import closing
+from typing import Literal
 
 import sqlalchemy as sa
 
 from fastapi import FastAPI, Response, status
-from pydantic import DirectoryPath, Field
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, DirectoryPath, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.exc import DBAPIError
 
@@ -23,6 +26,13 @@ class Settings(BaseSettings):
     host: str = '127.0.0.1'
     port: int = Field(default=8000, ge=1, le=65535)
     pocket_id: PocketID | None = None
+    frontend_dir: DirectoryPath | None = None
+
+
+class ServiceHealth(BaseModel):
+    """Public service availability without operator diagnostics."""
+
+    status: Literal['healthy', 'unhealthy']
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -42,16 +52,28 @@ def create_app(settings: Settings) -> FastAPI:
     if settings.pocket_id is not None:
         app.include_router(admin_router(settings.pocket_id, engine))
 
-    @app.get('/healthz')
-    def health(response: Response) -> dict[str, str]:
+    @app.get('/healthz', include_in_schema=False)
+    @app.get('/api/v1/status', responses={503: {'model': ServiceHealth}})
+    def health(response: Response) -> ServiceHealth:
+        response.headers['Cache-Control'] = 'no-store'
         try:
             with engine.connect() as database:
                 database.exec_driver_sql('BEGIN IMMEDIATE')
                 if database.exec_driver_sql('PRAGMA journal_mode').scalar_one() == 'wal':
-                    return {'status': 'healthy'}
+                    return ServiceHealth(status='healthy')
         except DBAPIError:
             pass
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        return {'status': 'unhealthy'}
+        return ServiceHealth(status='unhealthy')
+
+    if settings.frontend_dir is not None:
+        site = settings.frontend_dir
+        app.mount('/assets', StaticFiles(directory=site / 'assets'))
+
+        # Register browser routes explicitly: unknown API and identity URLs must stay errors.
+        @app.get('/', include_in_schema=False)
+        @app.get('/status', include_in_schema=False)
+        def start_page() -> FileResponse:
+            return FileResponse(site / 'index.html', headers={'Cache-Control': 'no-cache'})
 
     return app

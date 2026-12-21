@@ -1,0 +1,39 @@
+{
+  "name": "resource-booking",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "dev": "vite",
+    "generate": "node generate.mjs",
+    "check:api": "node generate.mjs --check",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "build": "vite build",
+    "test": "vitest run --coverage",
+    "smoke": "playwright test tests/packaged.spec.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.9",
+    "openapi-fetch": "^0.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^4.1.12",
+    "jsdom": "^29.1.1",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.5",
+    "vitest": "^4.1.12"
+  }
+}

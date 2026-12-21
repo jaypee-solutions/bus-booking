@@ -13,7 +13,9 @@ the only source of truth — never duplicate its content into them.
 ```text
 backend/src/resource_booking/  application code
 backend/tests/                 pytest suite, mirroring the src layout
-scripts/                       development and maintenance utilities
+backend/scripts/               Python contract export
+frontend/                      pnpm React client and browser tests
+scripts/                       repository-level development utilities
 .okf/                          knowledge bundle (see below)
 ```
 
@@ -36,6 +38,10 @@ uv run pyright                       # type check
 
 Run the relevant checks before declaring a task complete, and explicitly report any check you
 could not run.
+
+In `frontend/`, run `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build`.
+After API changes, run `pnpm generate` and commit the regenerated schema. Use `pnpm check:api`
+to verify it and `pnpm smoke` against the packaged application.
 
 ## Code conventions
 

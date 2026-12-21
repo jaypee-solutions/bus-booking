@@ -29,6 +29,28 @@ Run one container with one worker. Reuse the same volume at `/data` across repla
 Mount the whole directory, not just the database file: SQLite keeps WAL files alongside it.
 For bind mounts, grant write access to the container user (UID 1000).
 
+## German start page
+
+The runtime image serves the React page at `/` and `/status`. The page checks `/api/v1/status`
+on the same origin. A failed connection means the status is unknown, not a confirmed outage.
+The independent `/healthz` probe remains available to operators.
+
+For local development start the backend as above. In `frontend/`, use Node 24 and the pnpm
+version pinned in `package.json`:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev                     # Vite proxies /api to the local backend
+pnpm generate                # refresh client types from FastAPI using uv
+pnpm check:api               # reject contract drift
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+pnpm exec playwright install chromium --only-shell
+pnpm smoke                   # against the running image on port 8000, or set BASE_URL
+```
+
+To serve a local production build without a container, set `RESOURCE_BOOKING_FRONTEND_DIR` to
+the absolute path of `frontend/dist` before launching FastAPI. Omit it for an API-only process.
+
 ## Upgrade from Bus Booking
 
 1. Update existing clones with
