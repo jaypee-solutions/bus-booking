@@ -6,10 +6,10 @@ tags: [sqlite, storage, booking]
 timestamp: "2026-12-20T00:00:00Z"
 sources:
   - id: prd
-    resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/PRD.md
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/PRD.md
     title: "Resource Booking product requirements"
   - id: adr-0003
-    resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/adr/0003-sqlite-overlap-control.md
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0003-sqlite-overlap-control.md
     title: Serialize booking conflict checks in SQLite
 ---
 

@@ -6,10 +6,10 @@ tags: [access, privacy, identity]
 timestamp: "2026-12-20T00:00:00Z"
 sources:
   - id: identity
-    resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/adr/0008-user-access.md
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0008-user-access.md
     title: Use Pocket ID for everyone and authorize locally
   - id: disclosure
-    resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/adr/0010-disclosure-and-retention.md
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0010-disclosure-and-retention.md
     title: Separate public listing, field disclosure and personal-data retention
 ---
 

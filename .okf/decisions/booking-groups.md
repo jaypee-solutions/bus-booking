@@ -6,10 +6,10 @@ tags: [booking, groups, terminology]
 timestamp: "2026-12-20T00:00:00Z"
 sources:
   - id: prd
-    resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/PRD.md
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/PRD.md
     title: "Resource Booking product requirements"
   - id: adr-0002
-    resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/adr/0002-booking-groups.md
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0002-booking-groups.md
     title: Use Booking group / Nutzergruppe
 ---
 

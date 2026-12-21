@@ -6,10 +6,10 @@ tags: [resource, frontend, deployment]
 timestamp: "2026-12-20T00:00:00Z"
 sources:
   - id: resources
-    resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/adr/0006-exclusive-resources.md
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0006-exclusive-resources.md
     title: Reserve one exclusive resource per booking
   - id: frontend
-    resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/adr/0007-react-fastapi.md
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0007-react-fastapi.md
     title: Build the browser interface separately and deploy it with FastAPI
 ---
 

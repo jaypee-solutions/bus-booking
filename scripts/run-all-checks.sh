@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
-set -x
-set -u
-set -o pipefail
+set -euo pipefail
 
-# run read/write linters and apply safe fixes:
-ruff format
-ruff check --fix
-
-# unittest:
-pytest --cov --cov-report=term-missing --cov-report=xml:coverage.xml
-
-# run read-only linters:
-pyright --warnings
+cd "$(dirname "$0")/../backend"
+uv sync --locked
+uv run ruff format
+uv run ruff check --fix
+uv run pytest --cov --cov-report=term-missing --cov-report=xml:coverage.xml
+uv run pyright --warnings

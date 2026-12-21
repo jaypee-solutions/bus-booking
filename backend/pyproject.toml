@@ -1,9 +1,8 @@
 [project]
 
 authors = [{email = "support@jaypee.solutions", name = "Jan-Peter Alten"}]
-description = "Bus Booking is a Python package."
-name = "bus_booking"
-readme = "README.md"
+description = "Self-hosted service for exclusive resource reservations."
+name = "resource-booking"
 requires-python = ">=3.14"
 version = "0.0.0"
 
@@ -23,7 +22,10 @@ dependencies = [
 ]
 
 [project.scripts]
-bus_booking = "bus_booking.__main__:main"
+resource_booking = "resource_booking.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/jaypee-solutions/resource-booking"
 
 [dependency-groups]
 dev = [
@@ -97,7 +99,7 @@ quote-style = "single"
 
 [tool.pyright]
 useLibraryCodeForTypes = true
-include = ["src", "tests", "scripts"]
+include = ["src", "tests"]
 exclude = ["**/node_modules", "**/__pycache__"]
 reportUnnecessaryTypeIgnoreComment = true
 

@@ -1,4 +1,4 @@
-from bus_booking import __version__
+from resource_booking import __version__
 
 
 def test__version():

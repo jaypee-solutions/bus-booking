@@ -6,7 +6,7 @@ tags: [launch, migration, scope]
 timestamp: "2026-12-20T00:00:00Z"
 sources:
   - id: deployment
-    resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/deployments/tsv-blaichach.md
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/deployments/tsv-blaichach.md
     title: TSV Blaichach deployment
 ---
 

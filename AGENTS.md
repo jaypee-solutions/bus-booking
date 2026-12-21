@@ -8,13 +8,13 @@ the only source of truth — never duplicate its content into them.
 
 ## Project
 
-`bus_booking` — Bus Booking is a Python package.
+`resource_booking` — Resource Booking is a self-hosted reservation service.
 
 ```text
-src/bus_booking/     application code
-tests/                     pytest suite, mirroring the src layout
-scripts/                   development and maintenance utilities
-.okf/                      knowledge bundle (see below)
+backend/src/resource_booking/  application code
+backend/tests/                 pytest suite, mirroring the src layout
+scripts/                       development and maintenance utilities
+.okf/                          knowledge bundle (see below)
 ```
 
 
@@ -25,12 +25,13 @@ Always use `uv`. Never invoke bare `python`, `pytest`, `ruff` or `pyright`, neve
 `.venv/bin/python`, and never `pip`, `poetry` or `pdm`.
 
 ```bash
-uv sync                              # install and sync dependencies
+cd backend
+uv sync --locked                     # install and sync dependencies
 uv run pytest --cov                  # run tests with the coverage gate
 uv run ruff format                   # format
 uv run ruff check --fix              # lint and auto-fix
 uv run pyright                       # type check
-./scripts/run-all-checks.sh          # all of the above, in order
+../scripts/run-all-checks.sh         # all of the above, in order
 ```
 
 Run the relevant checks before declaring a task complete, and explicitly report any check you
