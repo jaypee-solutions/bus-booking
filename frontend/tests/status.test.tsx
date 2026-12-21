@@ -40,8 +40,21 @@ test('does not trust an unexpected response as proof of availability', async () 
   await screen.findByText('Status unbekannt')
 })
 
-test('does not present a network failure as a confirmed outage', async () => {
-  transport.mockRejectedValue(new TypeError('offline'))
+test.each([new TypeError('offline'), new DOMException('timeout', 'TimeoutError')])(
+  'distinguishes transport failure from a confirmed outage: %s',
+  async (error) => {
+    transport.mockRejectedValue(error)
+    openPage()
+    await screen.findByText('Status unbekannt')
+  },
+)
+
+test('clears stale success when a proxy returns an error page', async () => {
+  transport
+    .mockResolvedValueOnce(Response.json({ status: 'healthy' }))
+    .mockResolvedValueOnce(new Response('<h1>Server error</h1>', { status: 500 }))
   openPage()
+  await screen.findByText('Verfügbar')
+  fireEvent.click(screen.getByRole('button'))
   await screen.findByText('Status unbekannt')
 })

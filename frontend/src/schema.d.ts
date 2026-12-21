@@ -22,10 +22,10 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
-         * Availability
+         * ServiceHealth
          * @description Public service availability without operator diagnostics.
          */
-        Availability: {
+        ServiceHealth: {
             /**
              * Status
              * @enum {string}
@@ -56,7 +56,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Availability"];
+                    "application/json": components["schemas"]["ServiceHealth"];
                 };
             };
             /** @description Service Unavailable */
@@ -65,7 +65,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Availability"];
+                    "application/json": components["schemas"]["ServiceHealth"];
                 };
             };
         };

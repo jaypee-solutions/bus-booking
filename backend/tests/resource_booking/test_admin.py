@@ -45,7 +45,11 @@ def browser(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, requests_mock: Mock
     )
     key = json.loads(RSAAlgorithm.to_jwk(KEY.public_key()))
     requests_mock.get(ISSUER + '/keys', json={'keys': [dict(key, kid='one')]})
-    with TestClient(create_app(Settings(data_dir=tmp_path)), base_url=ORIGIN, follow_redirects=False) as client:
+    site = tmp_path / 'site'
+    (site / 'assets').mkdir(parents=True)
+    (site / 'index.html').write_text('<main>Resource Booking</main>')
+    app = create_app(Settings(data_dir=tmp_path, frontend_dir=site))
+    with TestClient(app, base_url=ORIGIN, follow_redirects=False) as client:
         yield client
 
 
@@ -95,6 +99,7 @@ def sign_in(browser: TestClient, provider: Mocker, **claims: object) -> str:
 
 
 def test__admin__personal_subject(browser: TestClient, requests_mock: Mocker) -> None:
+    assert browser.get('/').text == '<main>Resource Booking</main>'
     sign_in(browser, requests_mock)
     page = browser.get('/admin')
     assert page.status_code == 200

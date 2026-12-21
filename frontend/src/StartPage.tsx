@@ -4,10 +4,11 @@ import { de } from './de'
 import type { paths } from './schema'
 
 const api = createClient<paths>({ baseUrl: window.location.origin })
+const statusTimeoutMs = 10_000
 
-async function getAvailability({ signal }: { signal: AbortSignal }) {
+async function getServiceHealth({ signal }: { signal: AbortSignal }) {
   const { data, error, response } = await api.GET('/api/v1/status', {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(statusTimeoutMs)]),
   })
   if (response.status === 200 && data?.status === 'healthy') return data.status
   if (response.status === 503 && error?.status === 'unhealthy') return error.status
@@ -16,8 +17,8 @@ async function getAvailability({ signal }: { signal: AbortSignal }) {
 
 export function StartPage() {
   const query = useQuery({
-    queryKey: ['availability'],
-    queryFn: getAvailability,
+    queryKey: ['service-health'],
+    queryFn: getServiceHealth,
     retry: false,
     networkMode: 'always',
   })
@@ -48,7 +49,11 @@ export function StartPage() {
           <strong>{label}</strong>
           <span>{detail}</span>
         </output>
-        <button type="button" disabled={query.isFetching} onClick={() => query.refetch()}>
+        <button
+          type="button"
+          aria-disabled={query.isFetching}
+          onClick={() => query.refetch({ cancelRefetch: false })}
+        >
           <svg
             aria-hidden="true"
             width="20"
@@ -65,6 +70,10 @@ export function StartPage() {
           {de.check}
         </button>
       </section>
+      <footer>
+        <a href="#datenschutz">{de.privacy}</a>
+        <p id="datenschutz">{de.notice}</p>
+      </footer>
     </main>
   )
 }

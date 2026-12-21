@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     frontend_dir: DirectoryPath | None = None
 
 
-class Availability(BaseModel):
+class ServiceHealth(BaseModel):
     """Public service availability without operator diagnostics."""
 
     status: Literal['healthy', 'unhealthy']
@@ -53,18 +53,18 @@ def create_app(settings: Settings) -> FastAPI:
         app.include_router(admin_router(settings.pocket_id, engine))
 
     @app.get('/healthz', include_in_schema=False)
-    @app.get('/api/v1/status', responses={503: {'model': Availability}})
-    def health(response: Response) -> Availability:
+    @app.get('/api/v1/status', responses={503: {'model': ServiceHealth}})
+    def health(response: Response) -> ServiceHealth:
         response.headers['Cache-Control'] = 'no-store'
         try:
             with engine.connect() as database:
                 database.exec_driver_sql('BEGIN IMMEDIATE')
                 if database.exec_driver_sql('PRAGMA journal_mode').scalar_one() == 'wal':
-                    return Availability(status='healthy')
+                    return ServiceHealth(status='healthy')
         except DBAPIError:
             pass
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        return Availability(status='unhealthy')
+        return ServiceHealth(status='unhealthy')
 
     if settings.frontend_dir is not None:
         site = settings.frontend_dir

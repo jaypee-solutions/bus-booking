@@ -48,9 +48,17 @@ def test__application__browser_routes(tmp_path: Path) -> None:
         assert client.get('/status').text == '<main>Resource Booking</main>'
         assert client.get('/assets/app.js').text == 'export {}'
         assert client.get('/healthz').json() == {'status': 'healthy'}
-        for path in ['/api/v1/missing', '/admin/callback', '/admin/backchannel-logout', '/assets/missing.js']:
-            assert client.get(path, headers={'Accept': 'text/html'}).status_code == 404
         assert client.post('/api/v1/status').status_code == 405
+
+
+@pytest.mark.parametrize(
+    'path', ['/api/v1/missing', '/admin/callback', '/admin/backchannel-logout', '/assets/missing.js']
+)
+def test__application__missing_routes_are_not_browser_pages(tmp_path: Path, path: str) -> None:
+    (tmp_path / 'assets').mkdir()
+    (tmp_path / 'index.html').write_text('<main>Resource Booking</main>')
+    with TestClient(create_app(Settings(data_dir=tmp_path, frontend_dir=tmp_path, pocket_id=None))) as client:
+        assert client.get(path, headers={'Accept': 'text/html'}).status_code == 404
 
 
 def test__application__health_tracks_storage(tmp_path: Path) -> None:

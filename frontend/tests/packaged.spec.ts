@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 const origin = process.env.BASE_URL ?? 'http://127.0.0.1:8000'
@@ -6,7 +7,7 @@ test('packaged start page handles refresh, keyboard retry and server-owned route
   page,
   request,
 }) => {
-  await page.setViewportSize({ width: 375, height: 720 })
+  await page.setViewportSize({ width: 360, height: 720 })
   await page.goto(origin)
   await expect(page.getByRole('status')).toContainText('Verfügbar')
   await page.goto(`${origin}/status`)
@@ -21,9 +22,15 @@ test('packaged start page handles refresh, keyboard retry and server-owned route
   await expect(page.getByRole('button', { name: 'Erneut prüfen' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toContainText('Nicht verfügbar')
-  await page.getByRole('button').click()
+  await expect(page.getByRole('button')).toBeFocused()
+  await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toContainText('Verfügbar')
-  expect(await (await request.get(`${origin}/healthz`)).json()).toEqual({ status: 'healthy' })
+  await page.getByRole('link', { name: 'Datenschutz' }).click()
+  await expect(page.getByText(/keine Anmeldung/)).toBeVisible()
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  const health = await request.get(`${origin}/healthz`)
+  expect(health.status()).toBe(200)
+  expect(await health.json()).toEqual({ status: 'healthy' })
   for (const path of [
     '/api/v1/missing',
     '/admin/callback',

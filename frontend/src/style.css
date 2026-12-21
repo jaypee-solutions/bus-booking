@@ -74,10 +74,21 @@ button {
 button:hover {
   background: #103f36;
 }
-button:disabled {
+button[aria-disabled="true"] {
   background: #536963;
   cursor: progress;
 }
+footer {
+  margin-top: 1.5rem;
+  line-height: 1.6;
+}
+footer a {
+  color: inherit;
+}
+footer p:not(:target) {
+  display: none;
+}
+a:focus-visible,
 button:focus-visible {
   outline: 3px solid #14584b;
   outline-offset: 4px;
