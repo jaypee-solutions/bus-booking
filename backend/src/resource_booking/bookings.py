@@ -64,11 +64,8 @@ def _zone(actor: Actor, resource: str) -> str:
 def _owned(actor: Actor, resource: str, booking: str | None = None) -> list[BookingView]:
     rows = actor.db.exec_driver_sql(
         """SELECT b.booking_id AS id,b.start_utc,b.end_utc,d.timezone,d.kind,d.purpose,g.name AS 'group',
-        (SELECT json_group_array(json_object('label',v.definition->>'label','value',json(a.value)))
-            FROM booking_answers a JOIN field_versions v USING(field_id,version)
-            WHERE a.booking_id=b.booking_id AND v.definition->>'visibility'!='administrative'
-            AND (SELECT latest.definition->>'visibility' FROM field_versions latest
-                WHERE latest.field_id=a.field_id ORDER BY version DESC LIMIT 1)!='administrative') AS answers
+        (SELECT json_group_array(json_object('label',a.label,'value',json(a.value)))
+            FROM calendar_answers a WHERE a.booking_id=b.booking_id AND a.owner_visible) AS answers
         FROM booking_intervals b JOIN bookings d USING(booking_id) LEFT JOIN booking_group_labels g USING(booking_id)
         WHERE b.owner_id=? AND b.resource_id=? AND NOT b.cancelled AND (? IS NULL OR b.booking_id=?)
         ORDER BY b.start_utc""",

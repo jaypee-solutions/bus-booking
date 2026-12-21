@@ -72,6 +72,7 @@ def create_app(settings: Settings) -> FastAPI:
         # Register browser routes explicitly: unknown API and identity URLs must stay errors.
         @app.get('/', include_in_schema=False)
         @app.get('/status', include_in_schema=False)
+        @app.get('/calendar', include_in_schema=False)
         def start_page() -> FileResponse:
             return FileResponse(site / 'index.html', headers={'Cache-Control': 'no-cache'})
 
