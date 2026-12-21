@@ -1,7 +1,6 @@
-"""Personal administrator access through Pocket ID."""
+"""One Pocket ID sign-in for every user."""
 
 import hashlib
-import html
 import logging
 import secrets
 import threading
@@ -10,7 +9,7 @@ import time
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Annotated, cast
+from typing import Annotated, Literal, cast
 from urllib.parse import urlencode
 
 import jwt
@@ -21,13 +20,13 @@ from authlib.integrations.base_client import OAuthError
 from authlib.integrations.requests_client import OAuth2Session
 from cachetools import TLRUCache, TTLCache
 from fastapi import APIRouter, Form, Request, Response
-from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
-from pydantic import BaseModel, Field, SecretStr
+from fastapi.responses import PlainTextResponse, RedirectResponse
+from pydantic import BaseModel, Field, SecretStr, StrictInt
 
 Origin = Annotated[str, Field(pattern=r'^https://[a-zA-Z0-9.-]+(:\d+)?$')]
 Endpoint = Annotated[str, Field(pattern=r'^https://[a-zA-Z0-9.-]+(:\d+)?/[^?#\s]*$')]
 _logger = logging.getLogger(__name__)
-_ADMIN_COOKIE = '__Host-admin'
+_SESSION_COOKIE = '__Host-session'
 _LOGIN_COOKIE = '__Host-login'
 _PRIVATE_HEADERS = {
     'Cache-Control': 'no-store',
@@ -56,6 +55,7 @@ class PocketID(BaseModel):
     origin: Origin
     client_id: str = Field(min_length=1)
     client_secret: SecretStr = Field(min_length=1)
+    admin_group: str = Field(pattern=r'^\S(.*\S)?$')
 
     @contextmanager
     def client(self) -> Generator[OAuth2Session]:
@@ -64,7 +64,7 @@ class PocketID(BaseModel):
             self.client_id,
             self.client_secret.get_secret_value(),
             redirect_uri=self.origin + '/admin/callback',
-            scope='openid groups',
+            scope='openid email groups',
             code_challenge_method='S256',
         )
         # Authlib's typeshed stub omits its requests.Session base.
@@ -77,17 +77,34 @@ class _Login:
     state: str
     nonce: str
     verifier: str
+    started: int
+    previous: str | None
+
+
+@dataclass(frozen=True)
+class _Identity:
+    issuer: str
+    subject: str
+
+
+class SessionView(BaseModel):
+    """The browser needs capabilities, not provider identifiers or tokens."""
+
+    state: Literal['disabled', 'anonymous', 'expired', 'unassigned', 'admin']
+    verified: bool = False
 
 
 @dataclass(frozen=True)
 class _Session:
-    subject: str
+    identity: _Identity
+    admin: bool
+    verified_until: int
     sid: str | None
     expires: int
     id_token: str
 
     def matches(self, subject: str | None, sid: str | None) -> bool:
-        return (subject is None or subject == self.subject) and (sid is None or sid == self.sid)
+        return (subject is None or subject == self.identity.subject) and (sid is None or sid == self.sid)
 
 
 def _deny() -> Response:
@@ -97,7 +114,9 @@ def _deny() -> Response:
 class _Claims(BaseModel):
     sub: str | None = Field(default=None, pattern=r'\S')
     sid: str | None = Field(default=None, min_length=1)
-    exp: int
+    exp: StrictInt
+    iat: StrictInt
+    auth_time: StrictInt | None = None
     jti: str | None = None
     events: dict[str, object] | None = None
     nonce: str | None = None
@@ -151,46 +170,83 @@ class _Provider:
                 return self.keys[kid]
 
 
-def _first_logout(engine: sa.Engine, jti: str, expiry: int) -> bool:
+def _first_logout(db: sa.Connection, jti: str, expiry: int) -> bool:
     """Remember signed event IDs until expiry, including across worker restarts."""
-    with engine.begin() as db:
-        db.exec_driver_sql('DELETE FROM admin_logout WHERE expires <= unixepoch()')
-        result = db.exec_driver_sql(
-            'INSERT INTO admin_logout (digest, expires) VALUES (?, ?) ON CONFLICT DO NOTHING',
-            (hashlib.sha256(jti.encode()).digest(), expiry),
-        )
-        return result.rowcount == 1
+    db.exec_driver_sql('DELETE FROM admin_logout WHERE expires <= unixepoch()')
+    result = db.exec_driver_sql(
+        'INSERT INTO admin_logout (digest, expires) VALUES (?, ?) ON CONFLICT DO NOTHING',
+        (hashlib.sha256(jti.encode()).digest(), expiry),
+    )
+    return result.rowcount == 1
 
 
-def admin_router(config: PocketID, engine: sa.Engine) -> APIRouter:
+def _scrub_audit(db: sa.Connection) -> None:
+    db.exec_driver_sql(
+        'UPDATE identity_audit SET issuer = NULL, subject = NULL '
+        "WHERE subject IS NOT NULL AND occurred <= unixepoch('now', '-3 years', 'floor')"
+    )
+
+
+def _audit(db: sa.Connection, action: str, identity: _Identity) -> None:
+    _scrub_audit(db)
+    db.exec_driver_sql(
+        'INSERT INTO identity_audit (action, issuer, subject) VALUES (?, ?, ?)',
+        (action, identity.issuer, identity.subject),
+    )
+
+
+def identity_router(config: PocketID | None, engine: sa.Engine) -> APIRouter:
     """Keep the authorization flow bound to this browser and application process."""
-    router = APIRouter(prefix='/admin')
+    router = APIRouter()
+    sessions: TLRUCache[str, _Session] = TLRUCache(1024, lambda _, session, now: session.expires, timer=time.time)
+    lock = threading.Lock()
+
+    @router.get('/api/v1/session')
+    def session_view(request: Request, response: Response) -> SessionView:
+        response.headers['Cache-Control'] = 'no-store'
+        if config is None:
+            return SessionView(state='disabled')
+        handle = request.cookies.get(_SESSION_COOKIE)
+        with lock:
+            current = sessions.get(handle or '')
+        if not current:
+            return SessionView(state='expired' if handle else 'anonymous')
+        return SessionView(
+            state='admin' if current.admin else 'unassigned', verified=current.verified_until > time.time()
+        )
+
+    with engine.begin() as db:
+        db.exec_driver_sql(
+            'CREATE TABLE IF NOT EXISTS identity_audit (occurred INTEGER NOT NULL DEFAULT (unixepoch()), '
+            'action TEXT NOT NULL, issuer TEXT, subject TEXT)'
+        )
+        db.exec_driver_sql(
+            'CREATE INDEX IF NOT EXISTS identity_audit_expiry ON identity_audit(occurred) WHERE subject IS NOT NULL'
+        )
+        _scrub_audit(db)
+
+    if config is None:
+        return router
+
     provider = _Provider(config)
     metadata = provider.metadata
     pending: TTLCache[str, _Login] = TTLCache(maxsize=1024, ttl=300)
-    sessions: TLRUCache[str, _Session] = TLRUCache(1024, lambda _, session, now: session.expires, timer=time.time)
-    lock = threading.Lock()
     with engine.begin() as db:
         db.exec_driver_sql(
             'CREATE TABLE IF NOT EXISTS admin_logout (digest BLOB PRIMARY KEY, expires INTEGER NOT NULL)'
         )
 
-    @router.get('')
-    def admin(request: Request) -> Response:
-        with lock:
-            session = sessions.get(request.cookies.get(_ADMIN_COOKIE, ''))
-        if session:
-            return HTMLResponse(
-                '<!doctype html><html lang="de"><meta charset="utf-8"><title>Resource Booking</title>'
-                '<main><h1>Resource Booking – Verwaltung</h1>'
-                f'<p>Angemeldet: {html.escape(session.subject)}</p>'
-                '<form method="post" action="/admin/logout"><button>Abmelden</button></form></main></html>',
-                headers=_PRIVATE_HEADERS,
-            )
-        login = _Login(secrets.token_urlsafe(32), secrets.token_urlsafe(32), secrets.token_urlsafe(48))
-        with config.client() as client:
+    def challenge(previous: str | None = None) -> Response:
+        login = _Login(
+            secrets.token_urlsafe(32), secrets.token_urlsafe(32), secrets.token_urlsafe(48), int(time.time()), previous
+        )
+        with provider.config.client() as client:
             url, _ = client.create_authorization_url(
-                metadata.authorization_endpoint, state=login.state, nonce=login.nonce, code_verifier=login.verifier
+                metadata.authorization_endpoint,
+                state=login.state,
+                nonce=login.nonce,
+                code_verifier=login.verifier,
+                **({'max_age': '0'} if previous else {}),
             )
         handle = secrets.token_urlsafe(32)
         with lock:
@@ -199,14 +255,27 @@ def admin_router(config: PocketID, engine: sa.Engine) -> APIRouter:
         response.set_cookie(_LOGIN_COOKIE, handle, secure=True, httponly=True, max_age=300)
         return response
 
-    @router.get('/callback')
+    @router.get('/login', include_in_schema=False)
+    def login() -> Response:
+        return challenge()
+
+    @router.post('/admin/reauthenticate', include_in_schema=False)
+    def reauthenticate(request: Request) -> Response:
+        handle = request.cookies.get(_SESSION_COOKIE, '')
+        with lock:
+            current = sessions.get(handle)
+        if request.headers.get('origin') != provider.config.origin or not current or not current.admin:
+            return _deny()
+        return challenge(handle)
+
+    @router.get('/admin/callback', include_in_schema=False)
     def callback(request: Request, code: str = '', state: str = '') -> Response:
         with lock:
             login = pending.pop(request.cookies.get(_LOGIN_COOKIE, ''), None)
         if not login or not code or not secrets.compare_digest(login.state.encode(), state.encode()):
             return _deny()
         try:
-            with config.client() as client:
+            with provider.config.client() as client:
                 token = client.fetch_token(
                     metadata.token_endpoint,
                     code=code,
@@ -216,36 +285,59 @@ def admin_router(config: PocketID, engine: sa.Engine) -> APIRouter:
                     allow_redirects=False,
                 )['id_token']
             claims = provider.verify(token)
-        except (OAuthError, jwt.PyJWTError, requests.RequestException, KeyError, ValueError) as error:
+        except (OAuthError, jwt.PyJWTError, requests.RequestException, KeyError, TypeError, ValueError) as error:
             _logger.warning('Pocket ID sign-in rejected: %s', type(error).__name__)
             return _deny()
-        if not claims.sub or claims.nonce != login.nonce or 'bus-booking-admins' not in claims.groups:
+        if not claims.sub or claims.nonce != login.nonce or claims.events is not None:
             return _deny()
+        identity = _Identity(provider.config.issuer, claims.sub)
+        admin = provider.config.admin_group in claims.groups
+        old = request.cookies.get(_SESSION_COOKIE, '')
         handle = secrets.token_urlsafe(32)
+        verified_until = 0
         with lock:
-            sessions.pop(request.cookies.get(_ADMIN_COOKIE, ''), None)
-            sessions[handle] = _Session(claims.sub, claims.sid, claims.exp, token)
-        response = RedirectResponse('/admin', status_code=303, headers=_PRIVATE_HEADERS)
+            if login.previous:
+                previous = sessions.get(old)
+                if old != login.previous or not previous or previous.identity != identity:
+                    return _deny()
+                if not admin or claims.auth_time is None or not login.started <= claims.auth_time <= claims.iat:
+                    sessions.pop(old, None)
+                    with engine.begin() as db:
+                        _audit(db, 'reauthenticate.denied', identity)
+                    return _deny()
+                verified_until = login.started + 300
+            with engine.begin() as db:
+                _audit(
+                    db, 'reauthenticate' if login.previous else 'login.admin' if admin else 'login.unassigned', identity
+                )
+            sessions.pop(old, None)
+            sessions[handle] = _Session(identity, admin, verified_until, claims.sid, claims.exp, token)
+        response = RedirectResponse('/', status_code=303, headers=_PRIVATE_HEADERS)
         response.delete_cookie(_LOGIN_COOKIE, secure=True, httponly=True)
-        response.set_cookie(_ADMIN_COOKIE, handle, secure=True, httponly=True)
+        response.set_cookie(_SESSION_COOKIE, handle, secure=True, httponly=True)
         return response
 
-    @router.post('/logout')
+    @router.post('/admin/logout', include_in_schema=False)
     def logout(request: Request) -> Response:
-        if request.headers.get('origin') != config.origin:
+        if request.headers.get('origin') != provider.config.origin:
             return _deny()
         with lock:
-            session = sessions.pop(request.cookies.get(_ADMIN_COOKIE, ''), None)
+            session = sessions.pop(request.cookies.get(_SESSION_COOKIE, ''), None)
+            pending.pop(request.cookies.get(_LOGIN_COOKIE, ''), None)
         if not session:
             return _deny()
-        query = urlencode({'id_token_hint': session.id_token, 'client_id': config.client_id})
+        with engine.begin() as db:
+            _audit(db, 'logout', session.identity)
+        query = urlencode({'id_token_hint': session.id_token, 'client_id': provider.config.client_id})
         response = RedirectResponse(
             metadata.end_session_endpoint + '?' + query, status_code=303, headers=_PRIVATE_HEADERS
         )
-        response.delete_cookie(_ADMIN_COOKIE, secure=True, httponly=True)
+        response.headers['Clear-Site-Data'] = '"storage"'
+        response.delete_cookie(_SESSION_COOKIE, secure=True, httponly=True)
+        response.delete_cookie(_LOGIN_COOKIE, secure=True, httponly=True)
         return response
 
-    @router.post('/backchannel-logout')
+    @router.post('/admin/backchannel-logout', include_in_schema=False)
     def backchannel_logout(logout_token: Annotated[str, Form()] = '') -> Response:
         try:
             if jwt.get_unverified_header(logout_token).get('typ') != 'logout+jwt':
@@ -253,7 +345,7 @@ def admin_router(config: PocketID, engine: sa.Engine) -> APIRouter:
             claims = provider.verify(logout_token)
         except requests.RequestException:
             return Response(status_code=503)
-        except jwt.PyJWTError, KeyError, ValueError:
+        except jwt.PyJWTError, KeyError, TypeError, ValueError:
             return Response(status_code=400)
         event = 'http://schemas.openid.net/event/backchannel-logout'
         if (
@@ -263,11 +355,12 @@ def admin_router(config: PocketID, engine: sa.Engine) -> APIRouter:
             or claims.events != {event: {}}
         ):
             return Response(status_code=400)
-        if _first_logout(engine, claims.jti, claims.exp):
-            with lock:
+        with lock, engine.begin() as db:
+            if _first_logout(db, claims.jti, claims.exp):
                 for handle, session in list(sessions.items()):
                     if session.matches(claims.sub, claims.sid):
                         sessions.pop(handle, None)
+                        _audit(db, 'logout.provider', session.identity)
         return Response(status_code=200)
 
     return router

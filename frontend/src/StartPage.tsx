@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { CalendarCheck, RefreshCw } from 'lucide-react'
-import createClient from 'openapi-fetch'
+import type { ReactNode } from 'react'
+import { api } from './api'
 import { Button } from './components/ui/button'
 import { de } from './de'
-import type { paths } from './schema'
 
-const api = createClient<paths>({ baseUrl: window.location.origin })
 const statusTimeoutMs = 10_000
 
 async function getServiceHealth({ signal }: { signal: AbortSignal }) {
@@ -17,7 +16,7 @@ async function getServiceHealth({ signal }: { signal: AbortSignal }) {
   return 'unknown' as const
 }
 
-export function StartPage() {
+export function StartPage({ children }: { children?: ReactNode }) {
   const query = useQuery({
     queryKey: ['service-health'],
     queryFn: getServiceHealth,
@@ -47,6 +46,7 @@ export function StartPage() {
           {de.check}
         </Button>
       </section>
+      {children}
       <footer>
         <a href="#datenschutz">{de.privacy}</a>
         <p id="datenschutz">{de.notice}</p>

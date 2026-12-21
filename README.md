@@ -1,7 +1,7 @@
 # Resource Booking
 
 Self-hosted resource reservations for one organization per installation. The backend currently
-provides storage health and Pocket ID administrator access. See the [product plan](docs/PRD.md)
+provides storage health and unified Pocket ID sign-in. See the [product plan](docs/PRD.md)
 for booking workflows and the separate TSV deployment.
 
 ## Run locally
@@ -45,6 +45,7 @@ pnpm generate                # refresh client types from FastAPI using uv
 pnpm check:api               # reject contract drift
 pnpm typecheck && pnpm lint && pnpm test && pnpm build
 pnpm exec playwright install chromium --only-shell
+pnpm test:identity           # built client, temporary HTTPS server and controlled Pocket ID
 pnpm smoke                   # against the running image on port 8000, or set BASE_URL
 ```
 
@@ -62,31 +63,36 @@ the absolute path of `frontend/dist` before launching FastAPI. Omit it for an AP
 3. Replace the `BUS_BOOKING_` prefix with `RESOURCE_BOOKING_` for `DATA_DIR`, `HOST`, `PORT` and
    `POCKET_ID` in service definitions and secret injection. Old names are not read. Use an
    absolute data path: `--directory backend` changes the working directory. Keep the filename,
-   Pocket ID client, group and registered URLs unchanged.
+   Pocket ID client, group and registered URLs unchanged. Add `admin_group` to the Pocket ID
+   configuration and enable the `email` scope before starting the new version.
 4. Replace `bus_booking` with `resource_booking` in start commands. Start one worker, verify
    `/healthz`, check the original data and sign in again. Test both logout directions.
    To roll back, stop the worker and restore the old image, command and configuration on the
    same volume. No schema conversion is required.
 
-## Administrator sign-in
+## Pocket ID sign-in
 
-Without `RESOURCE_BOOKING_POCKET_ID`, admin routes are disabled. Supply it as a secret JSON object
-with `issuer` (Pocket ID HTTPS origin), `origin` (public application HTTPS origin), `client_id`
-and `client_secret`. Use origins without trailing slashes. Discovery must succeed at startup.
+Without `RESOURCE_BOOKING_POCKET_ID`, the status page runs without sign-in. Supply this setting
+as a secret JSON object with `issuer` (Pocket ID HTTPS origin), `origin` (application HTTPS
+origin), `client_id`, `client_secret` and `admin_group` (exact group name). Use origins without
+trailing slashes. Discovery must succeed at startup.
 
-Register a confidential Pocket ID client with:
+Register a confidential client with code flow, S256 PKCE, client secret basic, RS256 and scopes
+`openid email groups`. Keep these paths under the public application origin:
 
-- Authorization code, S256 PKCE, client secret basic, RS256 and scopes `openid groups`.
-- Callback `https://bus.tsv-blaichach.de/admin/callback`.
-- Back-channel logout `https://bus.tsv-blaichach.de/admin/backchannel-logout` with signed logout
-  tokens. Allow the provider to reach this endpoint without a browser session.
-- Personal accounts only. Nominate administrators through the exact `bus-booking-admins` group
-  in the ID token's `groups` array. Verify the subject and passkey policy before launch.
+- Callback: `/admin/callback`.
+- Signed back-channel logout: `/admin/backchannel-logout`, reachable without a browser session.
 
-Visit `/admin` through HTTPS. **Abmelden** clears local access and redirects to Pocket ID.
-Sessions expire with the ID token, on signed provider logout or on process restart.
-Keep callback and logout query strings out of proxy logs. Verify sign-in, rejection and both
-logout directions against the real client before launch.
+Open `/` over HTTPS. Everyone uses **Mit Pocket ID anmelden**. Accounts without a grant see
+**Kein Zugriff**. For TSV, set `admin_group` to `bus-booking-admins`. Verify Pocket ID requires
+passkeys for these application administrators even when other users may use email codes.
+Membership alone is not proof of a passkey.
+
+Before launch test sign-in, rejection, **Abmelden**, signed logout and **Identität erneut
+bestätigen** with the real provider. Fresh verification requires `max_age=0` and a signed
+`auth_time` for the same account. Without that proof the challenge fails. Sessions end at ID
+token expiry, logout or worker restart. Use a dedicated origin: logout clears browser storage.
+Keep callback and logout query strings out of proxy logs.
 
 ## Development
 

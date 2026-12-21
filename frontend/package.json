@@ -11,7 +11,8 @@
     "lint": "biome check .",
     "build": "vite build",
     "test": "vitest run --coverage",
-    "smoke": "playwright test tests/packaged.spec.ts"
+    "smoke": "playwright test tests/packaged.spec.ts",
+    "test:identity": "playwright test --config identity.config.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.9",

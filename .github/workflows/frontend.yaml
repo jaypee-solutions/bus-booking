@@ -48,6 +48,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium --only-shell
       - run: docker build -f ../Containerfile -t resource-booking:smoke ..
+      - uses: astral-sh/setup-uv@v9.0.0
+        with:
+          working-directory: backend
       - name: Exercise the one-origin runtime
         run: |
           docker run -d --name booking -p 127.0.0.1:8000:8000 resource-booking:smoke
@@ -55,3 +58,5 @@ jobs:
           docker exec booking sh -c 'test "$(id -u)" != 0 && ! command -v node'
           curl --retry 6 --retry-all-errors --fail http://127.0.0.1:8000/healthz
           pnpm smoke
+          docker cp booking:/opt/frontend ./dist
+          pnpm test:identity

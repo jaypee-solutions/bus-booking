@@ -86,8 +86,9 @@ These are prerequisites, not claims about live infrastructure. The product owner
   Verify DNS and TLS at `https://bus.tsv-blaichach.de/`, same-origin frontend and API, writable
   persistent SQLite storage, health and readiness. Expected load is below ten requests per minute.
 - Register the Pocket ID client with the existing `/admin/callback` and `/admin/backchannel-logout`
-  paths. Verify group, email and subject claims, nominate personal administrators in
-  `bus-booking-admins`, and test passkey enforcement, user choice of email codes, invitation
+  paths and `openid email groups` scopes. In `RESOURCE_BOOKING_POCKET_ID`, set `admin_group`
+  to `bus-booking-admins`. Verify group, email and subject claims, nominate personal
+  administrators and test fresh proof, passkey enforcement, user choice of email codes, invitation
   matching, denial, suspension, recovery, expiry and both logout directions. No app login links.
 - Authorize `bus@tsv-blaichach.de` through `mail.alten.de` for notifications, not administration.
   Verify SPF, DKIM, DMARC alignment and actual recipient delivery, including owner changes,
