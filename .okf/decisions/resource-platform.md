@@ -11,6 +11,9 @@ sources:
   - id: frontend
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0007-react-fastapi.md
     title: Build the browser interface separately and deploy it with FastAPI
+  - id: lifecycle
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0017-resource-lifecycle.md
+    title: Reserve resource URLs permanently and archive without rewriting history
   - id: prototype
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0014-prototype-boundary.md
     title: Keep booking simulations outside the deployed application
@@ -21,6 +24,11 @@ sources:
 One installation serves one organization. Each booking exclusively reserves one resource.
 Overlaps conflict only within that resource. The [first deployment](launch-and-migration.md)
 provisions only the Sportbus; a room is a test case, not launch inventory.[^resources]
+
+Reserve each `/resources/{slug}` permanently, including after deletion. Only active resources
+allow new reservations. Inactivation retains commitments; archival is final and requires no
+ongoing or future commitments. Even cancelled intervals prevent deletion. A missing timezone
+override follows the organization default without shifting stored UTC instants.[^lifecycle]
 
 Resource Types and resources supply versioned fields. Category is navigation only. Resource
 settings override inherited type and organization defaults. Never retroactively invalidate an
@@ -47,5 +55,6 @@ resource management and R3 integrations and advanced workflows. Do not treat lat
 as launch dependencies.
 
 [^resources]: Reserve one exclusive resource per booking
+[^lifecycle]: Reserve resource URLs permanently and archive without rewriting history
 [^frontend]: Build the browser interface separately and deploy it with FastAPI
 [^prototype]: Keep booking simulations outside the deployed application

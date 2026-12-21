@@ -108,6 +108,20 @@ To restore access, confirm your identity, reopen the list and choose **Freischal
 The user must sign in again. Before suspending yourself, have another administrator sign in.
 Deleting a local account does not remove Pocket ID membership. Use suspension to block access.
 
+## Manage resources
+
+Open **Ressourcen verwalten** as an Organization Admin. Set **Sprache und Region** and
+**Zeitzone** for the installation. German regional formats are available for Germany, Austria
+and Switzerland. The initial timezone is UTC.
+
+1. Choose **Fahrzeug**, **Raum**, **Gerät** or **Eigener Typ** and save an editable type name.
+2. Create a resource with a permanent URL name such as `studio`. Bookmark `/resources/studio`.
+   Renaming the type or resource preserves the address. Deletion never frees it for reuse.
+3. Open the draft, optionally override the timezone, and select **Aktiv** to allow new bookings
+   subject to permission. Activation does not publish the page or grant access.
+4. Choose **Inaktiv** to stop new bookings without disturbing commitments. Archiving is final.
+   Resolve current and future reservations first. Retained bookings prevent deletion.
+
 ## Development
 
 This project uses [uv](https://docs.astral.sh/uv/) for environments and dependencies. Run every

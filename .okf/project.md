@@ -21,7 +21,8 @@ The `resource-booking` repository contains the `resource_booking` package in `ba
 
 The service provides SQLite WAL, health reporting and
 [Pocket ID for all users](decisions/access-and-visibility.md), not application login links.[^prd]
-The packaged React start page uses versioned status and session APIs. See the
+The German React client supports user invitations, suspension, resource administration and
+organization defaults through versioned APIs. See the
 [backend cutover](decisions/backend-cutover.md) before upgrading an installation.
 
 TSV's [Sportbus launch](decisions/launch-and-migration.md) uses a separate initialization and

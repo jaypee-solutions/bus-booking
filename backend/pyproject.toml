@@ -20,6 +20,7 @@ dependencies = [
     "requests>=2.34.2",
     "rich>=15.0.0",
     "sqlalchemy>=2.1.10",
+    "tzdata>=2026.6",
     "uvicorn>=0.58.0",
 ]
 

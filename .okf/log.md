@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+* Recorded [permanent resource URLs and lifecycle](decisions/resource-platform.md), including
+  archival, deletion protection and timezone inheritance.
+
 * Recorded [invitation binding and suspension](decisions/access-and-visibility.md), including
   fresh proof for reactivation and the second administrator sign-in safeguard.
 

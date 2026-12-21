@@ -9,6 +9,7 @@ import time
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Annotated, Literal, cast
 from urllib.parse import urlencode
 
@@ -23,6 +24,7 @@ from fastapi import APIRouter, Form, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field, SecretStr, StrictInt
 
+from resource_booking.resources import resources_router, scrub_resource_audit
 from resource_booking.users import Administrator, bind, migrate, scrub_user_audit, users_router
 
 Origin = Annotated[str, Field(pattern=r'^https://[a-zA-Z0-9.-]+(:\d+)?$')]
@@ -200,7 +202,7 @@ def _audit(db: sa.Connection, action: str, identity: _Identity) -> None:
     )
 
 
-def identity_router(config: PocketID | None, engine: sa.Engine) -> APIRouter:
+def identity_router(config: PocketID | None, engine: sa.Engine, site: Path | None) -> APIRouter:
     """Keep the authorization flow bound to this browser and application process."""
     router = APIRouter()
     sessions: TLRUCache[str, _Session] = TLRUCache(1024, lambda _, session, now: session.expires, timer=time.time)
@@ -226,9 +228,11 @@ def identity_router(config: PocketID | None, engine: sa.Engine) -> APIRouter:
                     db.exec_driver_sql('PRAGMA foreign_keys=ON')
                     db.exec_driver_sql('BEGIN IMMEDIATE')
                     scrub_user_audit(db)
+                    scrub_resource_audit(db)
                 yield Administrator(db, current.user_id, current.verified_until > time.time(), revoke)
 
     router.include_router(users_router(authorize))
+    router.include_router(resources_router(authorize, site))
 
     @router.get('/api/v1/session')
     def session_view(request: Request, response: Response) -> SessionView:
@@ -253,6 +257,7 @@ def identity_router(config: PocketID | None, engine: sa.Engine) -> APIRouter:
             'CREATE INDEX IF NOT EXISTS identity_audit_expiry ON identity_audit(occurred) WHERE subject IS NOT NULL'
         )
         _scrub_audit(db)
+        scrub_resource_audit(db)
 
     if config is None:
         return router

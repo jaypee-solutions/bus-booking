@@ -1,5 +1,22 @@
 @import "./theme.css";
 
+.inventory h1 {
+  @apply mb-0 text-2xl font-bold text-foreground;
+}
+.inventory h2 {
+  @apply text-xl font-bold;
+}
+.inventory label {
+  @apply grid min-w-0 gap-1 font-semibold;
+}
+.inventory input,
+.inventory select {
+  @apply min-h-12 w-full min-w-0 rounded-lg border border-muted bg-card px-2 font-normal;
+}
+.inventory article + article {
+  @apply border-t border-border pt-5;
+}
+
 h1 {
   @apply mb-6 font-medium text-muted;
 }
