@@ -97,7 +97,7 @@ def test__bookings__owner_visibility_and_access_loss(
     }
     assert browser.post(path, headers=guest, json=body).json() == {'detail': 'duplicate'}
     assert browser.get(path).json()['bookings'] == []
-    assert browser.get(INFO, headers=ANON).json()['occupancy'] == [{**slot, 'kind': 'open'}]
+    assert browser.get(INFO, headers=ANON).json()['occupancy'] == [{**slot, 'kind': 'open', 'answers': []}]
     conflict = browser.post(path, json={**body, 'request_id': str(uuid4()), 'values': {key: 'Alex'}})
     assert conflict.status_code == 409
     assert conflict.json() == {'detail': {**slot, 'kind': 'open'}}

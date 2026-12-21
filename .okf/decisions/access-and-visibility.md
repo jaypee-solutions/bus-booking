@@ -20,6 +20,9 @@ sources:
   - id: publication
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0021-resource-publication.md
     title: Use the same resource URL for visitors and authorized users
+  - id: calendar
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0023-calendar-projection.md
+    title: Filter the calendar after applying disclosure rules
   - id: disclosure
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0010-disclosure-and-retention.md
     title: Separate public listing, field disclosure and personal-data retention
@@ -59,6 +62,10 @@ resource links both return 404. Hide the plan without hiding public items. Owner
 requires current access and an uncancelled booking on that resource, from the configured lead
 time (default 24 hours) until the exclusive end. Never cache viewer responses.[^publication]
 
+Resolve calendar filters against live permissions. Filtering by group or owner never frees a
+slot. Check field revision approval before returning a public answer on either plan.[^calendar]
+
+[^calendar]: Filter the calendar after applying disclosure rules
 [^publication]: Use the same resource URL for visitors and authorized users
 [^identity]: Use Pocket ID for everyone and authorize locally
 [^binding]: Keep the same local ID when an invitation is claimed

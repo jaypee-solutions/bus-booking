@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+* Recorded [calendar disclosure](decisions/access-and-visibility.md), saved filters and
+  availability independent of display filters.
+
 * Recorded [booking confirmation](decisions/reservation-storage.md), including the final clock
   check, duplicate attempts, versioned answers and atomic notification intent.
 

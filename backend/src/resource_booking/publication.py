@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
+from resource_booking.bookings import Answer
 from resource_booking.users import Actor
 
 _PRIVATE = {'Cache-Control': 'private, no-store', 'Vary': 'Cookie'}
@@ -69,6 +70,7 @@ class DisplayItem(BaseModel):
 
 
 class Occupied(BaseModel):
+    answers: list[Answer]
     kind: Literal['timed', 'open', 'all_day']
     start_utc: int
     end_utc: int
@@ -127,10 +129,12 @@ def _information(viewer: Viewer, row: sa.Row) -> ResourceInformation:
     occupancy = None
     if row.visibility == 'occupancy' and row.state == 'active':
         occupancy = [
-            Occupied(start_utc=start, end_utc=end, group=group, kind=kind)
-            for start, end, group, kind in query(
+            Occupied(start_utc=start, end_utc=end, group=group, kind=kind, answers=json.loads(answers))
+            for start, end, group, kind, answers in query(
                 """
-            SELECT b.start_utc,b.end_utc,g.name,CASE WHEN d.timezone=? THEN d.kind ELSE 'timed' END
+            SELECT b.start_utc,b.end_utc,g.name,CASE WHEN d.timezone=? THEN d.kind ELSE 'timed' END,
+            (SELECT json_group_array(json_object('label',a.label,'value',json(a.value)))
+                FROM calendar_answers a WHERE a.booking_id=b.booking_id AND a.published)
             FROM booking_intervals b LEFT JOIN bookings d USING(booking_id)
             LEFT JOIN booking_group_labels g USING(booking_id)
             WHERE b.resource_id=? AND NOT b.cancelled AND b.end_utc>unixepoch() ORDER BY b.start_utc""",

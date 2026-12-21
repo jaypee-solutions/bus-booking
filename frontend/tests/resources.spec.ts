@@ -229,6 +229,30 @@ test('configure room and vehicle, archive and delegate one resource', async ({
     await other.getByText(de.save).click()
     await expect(other.locator('strong')).toHaveText('Europe/Berlin')
     await reserve(other)
+    await other.goto('/calendar')
+    await expect(other.getByRole('button', { name: de.cvViews.agenda })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(other.getByText('Fahrer: Robin')).toBeVisible()
+    await other.getByLabel(de.calendarMine).click()
+    await expect(other.getByLabel(de.calendarMine)).toBeChecked()
+    await expect(other.getByLabel(de.calendarMine)).toBeEnabled()
+    await other.reload()
+    await expect(other.getByLabel(de.calendarMine)).toBeChecked()
+    await other.getByRole('button', { name: de.cvViews.month }).press('Enter')
+    await other.getByLabel(de.cvDate).fill('2095-06-10')
+    await other.getByRole('button', { name: /^10\.06\.2095/ }).click()
+    await expect(other.getByRole('button', { name: '10:00 – 11:00' })).toHaveCount(0)
+    expect(await other.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    )
+    expect((await new AxeBuilder({ page: other }).analyze()).violations).toEqual([])
+    await other.screenshot({ path: test.info().outputPath('calendar.png'), fullPage: true })
+    await other.getByRole('button', { name: '08:00 – 09:00' }).press('Enter')
+    await expect(other.getByLabel(de.bookStartDate)).toHaveValue('10.06.2095')
+    await expect(other.getByLabel(de.bookEndTime)).toHaveValue('09:00')
+    await other.goto('/resources/sportbus')
     expect((await other.request.get('/resources/studio')).status()).toBe(404)
     await page.reload()
     await page.getByText(de.permissions).tap()

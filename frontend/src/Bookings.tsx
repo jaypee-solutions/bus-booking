@@ -128,9 +128,9 @@ const blank = {
   open_end: false,
 }
 
-function Form({ id, page }: { id: string; page: Page }) {
+function Form({ id, page, initial }: { id: string; page: Page; initial?: typeof blank }) {
   const client = useQueryClient()
-  const [interval, setInterval] = useState(blank)
+  const [interval, setInterval] = useState(initial ?? blank)
   const [purpose, setPurpose] = useState('')
   const [group, setGroup] = useState<string>()
   const [values, setValues] = useState<Record<string, string | boolean>>({})
@@ -171,6 +171,7 @@ function Form({ id, page }: { id: string; page: Page }) {
         setValues({})
         setDone(verdict.booking)
         client.invalidateQueries({ queryKey: ['discovery'] })
+        client.invalidateQueries({ queryKey: ['session', 'calendar'] })
       }
       client.invalidateQueries({ queryKey: ['session', 'bookings', id] })
     },
@@ -361,7 +362,15 @@ function Own({ bookings, zone }: { bookings: Booking[]; zone: string }) {
   )
 }
 
-function Panel({ id, zone }: { id: string; zone: string }) {
+export function BookingPanel({
+  id,
+  zone,
+  initial,
+}: {
+  id: string
+  zone: string
+  initial?: typeof blank
+}) {
   const query = useQuery({
     queryKey: ['session', 'bookings', id, zone],
     gcTime: 0,
@@ -388,7 +397,7 @@ function Panel({ id, zone }: { id: string; zone: string }) {
   const page = query.data
   return (
     <div className="grid min-w-0 gap-5 wrap-anywhere">
-      <Form id={id} page={page} />
+      <Form id={id} page={page} initial={initial} />
       <Own bookings={page.bookings} zone={page.timezone} />
     </div>
   )
@@ -402,7 +411,7 @@ export function Bookings({ id, zone }: { id: string; zone: string }) {
       <Button aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)}>
         {de.book}
       </Button>
-      <div id={panel}>{open && <Panel id={id} zone={zone} />}</div>
+      <div id={panel}>{open && <BookingPanel id={id} zone={zone} />}</div>
     </section>
   )
 }

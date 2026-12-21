@@ -173,6 +173,15 @@ A required checkbox must be checked. Administrative fields appear only in the ma
 Fields start restricted and personal. Public visibility also requires **Öffentlich freigeben**
 on each resource, again after every edit. This does not publish an occupancy plan.
 
+## Browse the calendar
+
+Open **Kalender** to see available plans. Switch between **Monat**, **Woche**, **Tag** and
+**Agenda**. Small screens start with the agenda. Signed-in filters follow your account.
+**Nur meine Buchungen** hides other entries without making occupied time available.
+
+Select a free hour in **Tag** or enter a range in **Zeitraum wählen**. Times use the resource's
+timezone. Review the prefilled form before submitting. Selecting a time does not reserve it.
+
 ## Book a resource
 
 Open an active resource under **Meine Ressourcen** and choose **Buchen**. Enter the purpose,
