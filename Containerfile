@@ -73,16 +73,27 @@ RUN --mount=from=dev-cache,source=/home/appuser/app/.venv,target=/home/appuser/a
     /home/appuser/app/.venv/bin/nodeenv --node=lts /home/appuser/node && \
     /home/appuser/app/.venv/bin/pyright --version
 
+FROM docker.io/library/node:24-bookworm-slim AS frontend
+
+WORKDIR /app
+COPY frontend/package.json frontend/pnpm-lock.yaml ./
+RUN npm install --global "$(node -p 'require("./package.json").packageManager')" && \
+    pnpm install --frozen-lockfile
+COPY frontend/ .
+RUN pnpm build
+
 FROM base AS app-run
 
 ARG HOME
 
 COPY --from=build $HOME $HOME
+COPY --from=frontend /app/dist /opt/frontend
 
 # Let the non-root runtime use the installed environment and persistent volume.
 RUN chmod -R a+rX $HOME && install -d -o appuser -g appuser /data
 
 ENV RESOURCE_BOOKING_DATA_DIR=/data \
+    RESOURCE_BOOKING_FRONTEND_DIR=/opt/frontend \
     RESOURCE_BOOKING_HOST=0.0.0.0
 VOLUME ["/data"]
 EXPOSE 8000

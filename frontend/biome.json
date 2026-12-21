@@ -1,0 +1,5 @@
+{
+  "files": { "includes": ["**", "!!src/schema.d.ts", "!!dist", "!!coverage", "!!test-results"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" } }
+}

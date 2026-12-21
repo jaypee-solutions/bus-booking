@@ -1,0 +1,35 @@
+import { expect, test } from '@playwright/test'
+
+const origin = process.env.BASE_URL ?? 'http://127.0.0.1:8000'
+
+test('packaged start page handles refresh, keyboard retry and server-owned routes', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 375, height: 720 })
+  await page.goto(origin)
+  await expect(page.getByRole('status')).toContainText('Verfügbar')
+  await page.goto(`${origin}/status`)
+  await page.reload()
+  await expect(page.getByRole('status')).toContainText('Verfügbar')
+  await page.route(
+    '**/api/v1/status',
+    (route) => route.fulfill({ status: 503, json: { status: 'unhealthy' } }),
+    { times: 1 },
+  )
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Erneut prüfen' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('status')).toContainText('Nicht verfügbar')
+  await page.getByRole('button').click()
+  await expect(page.getByRole('status')).toContainText('Verfügbar')
+  expect(await (await request.get(`${origin}/healthz`)).json()).toEqual({ status: 'healthy' })
+  for (const path of [
+    '/api/v1/missing',
+    '/admin/callback',
+    '/admin/backchannel-logout',
+    '/assets/missing.js',
+  ]) {
+    expect((await request.get(origin + path)).status()).toBe(404)
+  }
+})

@@ -3,7 +3,7 @@ type: Decision
 title: Resource booking platform
 description: Resource boundaries, Sportbus launch scope and browser deployment.
 tags: [resource, frontend, deployment]
-timestamp: "2026-12-20T00:00:00Z"
+timestamp: "2026-12-21T00:00:00Z"
 sources:
   - id: resources
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0006-exclusive-resources.md
@@ -23,10 +23,15 @@ Resource Types and resources supply versioned fields. Category is navigation onl
 settings override inherited type and organization defaults. Never retroactively invalidate an
 existing booking. See `docs/adr/0009-resource-configuration.md` for the policy boundary.
 
-Build the planned React and TypeScript frontend with Vite and pnpm. Serve it with the FastAPI
+Build the React and TypeScript frontend with Vite and pnpm. Serve it with the FastAPI
 modular monolith under one origin, one image and a typed `/api/v1` contract. Enforce
 [visibility](access-and-visibility.md) on the server. Keep separate quality gates for frontend
 and backend and test their integration with Playwright.[^frontend]
+
+Run `pnpm generate` in `frontend/` after changing the versioned API. FastAPI exports its schema
+with temporary storage and without provider credentials. `pnpm check:api` detects stale client
+types. Register browser paths explicitly: never return the start page for unknown API, asset or
+identity paths. Run `pnpm smoke` against the runtime image, not the Vite server.[^frontend]
 
 The [product requirements](../project.md) distinguish the R1 production foundation, R2 general
 resource management and R3 integrations and advanced workflows. Do not treat later capabilities

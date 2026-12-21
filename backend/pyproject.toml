@@ -99,7 +99,7 @@ quote-style = "single"
 
 [tool.pyright]
 useLibraryCodeForTypes = true
-include = ["src", "tests"]
+include = ["src", "tests", "scripts"]
 exclude = ["**/node_modules", "**/__pycache__"]
 reportUnnecessaryTypeIgnoreComment = true
 

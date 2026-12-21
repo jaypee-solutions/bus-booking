@@ -1,0 +1,55 @@
+name: Frontend and packaged application
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      - uses: astral-sh/setup-uv@v9.0.0
+        with:
+          working-directory: backend
+      - run: pnpm check:api
+
+  packaged-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium --only-shell
+      - run: docker build -f ../Containerfile -t resource-booking:smoke ..
+      - name: Exercise the one-origin runtime
+        run: |
+          docker run -d --name booking -p 127.0.0.1:8000:8000 resource-booking:smoke
+          trap 'docker rm -fv booking' EXIT
+          curl --retry 6 --retry-all-errors --fail http://127.0.0.1:8000/healthz
+          pnpm smoke
