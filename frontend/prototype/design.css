@@ -1,0 +1,31 @@
+@import "../src/theme.css";
+@source "./";
+html {
+  scroll-padding-block: 2rem 7rem;
+}
+label {
+  @apply grid gap-1 font-semibold;
+}
+input,
+select {
+  @apply min-h-12 min-w-0 w-full rounded-xl border border-muted bg-card px-3 font-normal;
+}
+[aria-invalid="true"] {
+  @apply border-2 border-destructive;
+}
+[role="alert"],
+label small {
+  @apply font-semibold text-destructive;
+}
+h1 {
+  @apply text-3xl font-bold tracking-tight;
+}
+h2 {
+  @apply text-lg font-bold;
+}
+nav button {
+  @apply min-h-12 cursor-pointer rounded-xl px-3 font-medium;
+}
+nav button[aria-current="page"] {
+  @apply bg-primary text-white;
+}
