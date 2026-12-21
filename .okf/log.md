@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+* Recorded the [prototype review boundary](decisions/resource-platform.md) and how to replay
+  the keyboard and touch journeys separately from the packaged application.
+
 * Added the [browser contract](decisions/resource-platform.md) generation and packaged status
   page check. Browser paths are explicit; unknown API and identity routes remain errors.
 

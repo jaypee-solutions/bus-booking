@@ -32,6 +32,9 @@ test('packaged start page handles refresh, keyboard retry and server-owned route
   expect(health.status()).toBe(200)
   expect(await health.json()).toEqual({ status: 'healthy' })
   for (const path of [
+    '/prototype',
+    '/prototype/index.html',
+    '/prototype/main.tsx',
     '/api/v1/missing',
     '/admin/callback',
     '/admin/backchannel-logout',

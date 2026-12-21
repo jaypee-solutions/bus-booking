@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { CalendarCheck, RefreshCw } from 'lucide-react'
 import createClient from 'openapi-fetch'
+import { Button } from './components/ui/button'
 import { de } from './de'
 import type { paths } from './schema'
 
@@ -25,50 +27,25 @@ export function StartPage() {
   const state = query.isFetching ? 'pending' : query.isError || !query.data ? 'unknown' : query.data
   const [label, detail] = de[state]
   return (
-    <main>
-      <header>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 40 40"
-          width="40"
-          height="40"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <rect x="4" y="7" width="32" height="29" rx="6" />
-          <path d="M4 16h32M13 4v6M27 4v6M14 25l4 4 8-8" />
-        </svg>
+    <main className="mx-auto mt-[clamp(2rem,15vh,10rem)] w-9/10 max-w-xl">
+      <header className="mb-7 flex items-center gap-3 text-xl font-bold">
+        <CalendarCheck aria-hidden size={36} className="text-primary" />
         Resource Booking
       </header>
-      <section aria-labelledby="heading">
+      <section className="panel" aria-labelledby="heading">
         <h1 id="heading">{de.title}</h1>
         <output aria-atomic="true" data-state={state}>
           <strong>{label}</strong>
           <span>{detail}</span>
         </output>
-        <button
+        <Button
           type="button"
           aria-disabled={query.isFetching}
           onClick={() => query.refetch({ cancelRefetch: false })}
         >
-          <svg
-            aria-hidden="true"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          >
-            <path d="M21 12a9 9 0 1 1-3-6.7L21 8m0-6v6h-6" />
-          </svg>
+          <RefreshCw aria-hidden size={20} />
           {de.check}
-        </button>
+        </Button>
       </section>
       <footer>
         <a href="#datenschutz">{de.privacy}</a>
