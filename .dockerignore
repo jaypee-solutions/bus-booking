@@ -11,6 +11,8 @@ backend/.venv
 backend/dist
 backend/coverage.*
 backend/.data
+backend/scripts/tsv.py
+backend/tests/resource_booking/test_tsv.py
 **/__pycache__
 **/.env*
 .git

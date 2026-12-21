@@ -113,7 +113,7 @@ testpaths = ["tests"]
 branch = true
 
 data_file = "coverage.coverage"
-source = ["src"]
+source = ["src", "scripts.tsv"]
 
 # `__main__.py` is a thin shim that only runs under `python -m`; same category as the
 # `if __name__ == "__main__":` guard excluded below.

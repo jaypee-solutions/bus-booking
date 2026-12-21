@@ -17,12 +17,18 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from resource_booking.application import Settings, create_app
+from resource_booking.maintenance import offline
 
 
 def test__settings__rejects_missing_volume(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv('RESOURCE_BOOKING_DATA_DIR', str(tmp_path / 'missing'))
     with pytest.raises(ValidationError, match='data_dir'):
         Settings()
+
+
+def test__offline__excludes_other_operators(tmp_path: Path) -> None:
+    with offline(tmp_path), pytest.raises(RuntimeError, match='Installation in use'), offline(tmp_path):
+        pytest.fail('Two writers acquired the same installation')
 
 
 def test__application__public_availability(tmp_path: Path) -> None:

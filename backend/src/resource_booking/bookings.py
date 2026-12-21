@@ -43,6 +43,8 @@ class BookingView(BaseModel):
 
 
 class BookingPage(BaseModel):
+    draft_scope: str
+    default_values: dict[str, str]
     timezone: str
     fields: list[FieldView]
     groups: GroupChoices
@@ -74,15 +76,24 @@ def _owned(actor: Actor, resource: str, booking: str | None = None) -> list[Book
     return [BookingView(**{**row, 'answers': json.loads(row['answers'])}) for row in rows.mappings()]
 
 
-def _validate(actor: Actor, resource: str, data: NewBooking) -> None:
-    if data.timezone != _zone(actor, resource):
+def check_purpose(purpose: str) -> None:
+    if not purpose.strip() or len(purpose) > 2000 or '\x00' in purpose:
+        raise HTTPException(422, {'purpose': 'invalid'})
+
+
+def check_submission(actor: Actor, data: NewBooking, zone: str) -> None:
+    """Reject a stale timezone, a replayed request and an unusable purpose."""
+    if data.timezone != zone:
         raise HTTPException(409, 'changed')
     if actor.db.exec_driver_sql(
         'SELECT 1 FROM bookings WHERE actor_id=? AND request_id=?', (actor.id, str(data.request_id))
     ).first():
         raise HTTPException(409, 'duplicate')
-    if not data.purpose.strip() or len(data.purpose) > 2000 or '\x00' in data.purpose:
-        raise HTTPException(422, {'purpose': 'invalid'})
+    check_purpose(data.purpose)
+
+
+def _validate(actor: Actor, resource: str, data: NewBooking) -> None:
+    check_submission(actor, data, _zone(actor, resource))
     choices = group_choices(actor)
     if choices.enabled:
         if not any(group.id == data.group_id for group in choices.groups):
@@ -92,51 +103,94 @@ def _validate(actor: Actor, resource: str, data: NewBooking) -> None:
     validate_fields(actor, resource, Preview(manager=False, values=data.values, versions=data.versions))
 
 
-def _require_future(start: int) -> None:
+def require_future(start: int) -> None:
     if start <= time.time():
         raise HTTPException(422, {'start_date': 'future'})
 
 
-def _reserve(actor: Actor, resource: str, data: NewBooking) -> BookingView:
-    _validate(actor, resource, data)
-    start, end, kind = data.interval.resolve(data.timezone)
-    _require_future(start)
-    query = actor.db.exec_driver_sql
+def check_conflict(
+    actor: Actor, resource: str, timezone: str, start: int, end: int, *, exclude: str | None = None
+) -> None:
+    """Disclose only the occupied interval and group of an overlapping reservation."""
     conflict = (
-        query(
+        actor.db.exec_driver_sql(
             """SELECT start_utc,end_utc,g.name AS 'group',CASE WHEN d.timezone=? THEN d.kind ELSE 'timed' END AS kind
         FROM booking_intervals b LEFT JOIN bookings d USING(booking_id)
         LEFT JOIN booking_group_labels g USING(booking_id)
-        WHERE resource_id=? AND NOT cancelled AND start_utc<? AND end_utc>? ORDER BY start_utc LIMIT 1""",
-            (data.timezone, resource, end, start),
+        WHERE resource_id=? AND NOT cancelled AND start_utc<? AND end_utc>? AND b.booking_id IS NOT ?
+        ORDER BY start_utc LIMIT 1""",
+            (timezone, resource, end, start, exclude),
         )
         .mappings()
         .first()
     )
     if conflict:
         raise HTTPException(409, dict(conflict), headers={'Cache-Control': 'no-store'})
+
+
+def store_answers(actor: Actor, booking: str, values: dict[str, Value], versions: dict[str, int]) -> None:
+    for key, value in values.items():
+        actor.db.exec_driver_sql(
+            'INSERT INTO booking_answers(booking_id,field_id,version,value) VALUES (?,?,?,?)',
+            (booking, key, versions[key], json.dumps(value)),
+        )
+
+
+def record_event(
+    actor: Actor,
+    booking: str,
+    action: Literal['created', 'updated', 'cancelled'],
+    owner: str | None,
+    *,
+    version: int = 1,
+    reason: str = '',
+    changes: str = '',
+) -> None:
+    """Audit one committed change together with its single notification intent."""
+    event = str(uuid4())
+    actor.db.exec_driver_sql(
+        """INSERT INTO booking_audit(event_id,booking_id,actor_id,action,owner_id,version,reason,changes)
+        VALUES (?,?,?,?,?,?,?,?)""",
+        (event, booking, actor.id, action, owner, version, reason, changes),
+    )
+    actor.db.exec_driver_sql('INSERT INTO notification_outbox(event_id) VALUES (?)', (event,))
+
+
+def insert_booking(
+    actor: Actor,
+    resource: str,
+    data: NewBooking,
+    *,
+    owner: str | None,
+    start: int,
+    end: int,
+    kind: Literal['timed', 'open', 'all_day'],
+    reason: str = '',
+) -> str:
+    """Write an already validated and conflict-free reservation and return its ID."""
+    query = actor.db.exec_driver_sql
     booking = str(uuid4())
     query(
         'INSERT INTO booking_intervals(booking_id,resource_id,owner_id,group_id,start_utc,end_utc) VALUES (?,?,?,?,?,?)',
-        (booking, resource, actor.id, data.group_id, start, end),
+        (booking, resource, owner, data.group_id, start, end),
     )
     query(
         'INSERT INTO bookings(booking_id,actor_id,request_id,timezone,kind,purpose) VALUES (?,?,?,?,?,?)',
         (booking, actor.id, str(data.request_id), data.timezone, kind, data.purpose.strip()),
     )
-    for key, value in data.values.items():
-        query(
-            'INSERT INTO booking_answers(booking_id,field_id,version,value) VALUES (?,?,?,?)',
-            (booking, key, data.versions[key], json.dumps(value)),
-        )
-    event = str(uuid4())
-    query(
-        "INSERT INTO booking_audit(event_id,booking_id,actor_id,action) VALUES (?,?,?,'created')",
-        (event, booking, actor.id),
-    )
-    query('INSERT INTO notification_outbox(event_id) VALUES (?)', (event,))
+    store_answers(actor, booking, data.values, data.versions)
+    record_event(actor, booking, 'created', owner, reason=reason)
+    return booking
+
+
+def _reserve(actor: Actor, resource: str, data: NewBooking) -> BookingView:
+    _validate(actor, resource, data)
+    start, end, kind = data.interval.resolve(data.timezone)
+    require_future(start)
+    check_conflict(actor, resource, data.timezone, start, end)
+    booking = insert_booking(actor, resource, data, owner=actor.id, start=start, end=end, kind=kind)
     (confirmation,) = _owned(actor, resource, booking)
-    _require_future(start)
+    require_future(start)
     return confirmation
 
 
@@ -147,9 +201,18 @@ def bookings_router(scoped: Authorize) -> APIRouter:
     def mine(request: Request, response: Response, resource_id: str) -> BookingPage:
         response.headers['Cache-Control'] = 'no-store'
         with scoped(request) as actor:
+            zone = _zone(actor, resource_id)
+            fields = visible_fields(actor, resource_id, manager=False)
+            defaults = actor.db.exec_driver_sql(
+                """SELECT f.id,u.name FROM booking_fields f JOIN users u ON u.id=?
+                WHERE f.default_from_user AND u.name!='' AND f.id IN (SELECT value FROM json_each(?))""",
+                (actor.id, json.dumps([field.id for field in fields if field.kind == 'text'])),
+            )
             return BookingPage(
-                timezone=_zone(actor, resource_id),
-                fields=visible_fields(actor, resource_id, manager=False),
+                draft_scope=actor.id,
+                default_values={key: name for key, name in defaults},
+                timezone=zone,
+                fields=fields,
                 groups=group_choices(actor),
                 bookings=_owned(actor, resource_id),
             )

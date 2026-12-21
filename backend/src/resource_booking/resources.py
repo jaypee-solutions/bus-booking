@@ -85,13 +85,6 @@ class Inventory(BaseModel):
     timezones: list[str]
 
 
-def scrub_resource_audit(db: sa.Connection) -> None:
-    db.exec_driver_sql(
-        'UPDATE resource_audit SET actor=NULL WHERE actor IS NOT NULL '
-        "AND occurred <= unixepoch('now','-3 years','floor')"
-    )
-
-
 def _audit(actor: Actor, target: str, action: str) -> None:
     actor.db.exec_driver_sql(
         'INSERT INTO resource_audit(actor,target,action) VALUES (?,?,?)', (actor.id, target, action)

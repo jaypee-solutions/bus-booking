@@ -20,6 +20,15 @@ FIELDS = '/api/v1/fields'
 DRIVER = {'kind': 'text', 'label': 'Fahrer', 'required': True}
 
 
+def test__fields__resource_veto_blocks_public_approval(browser: TestClient, bus: dict, tmp_path: Path) -> None:
+    resource = bus['id']
+    field = _add(browser, f'{FIELDS}/resource/{resource}', {**DRIVER, 'visibility': 'public'})
+    with closing(sqlite3.connect(tmp_path / 'bus-booking.sqlite3', autocommit=True)) as db:
+        db.execute('UPDATE resources SET allow_public_fields=0 WHERE id=?', (resource,))
+    approval = f'{RESOURCES}/{resource}/field-approval/{field["id"]}'
+    assert browser.put(approval, json={'approved': True, 'version': 1}).status_code == 403
+
+
 @pytest.fixture
 def bus(browser: TestClient, requests_mock: Mocker) -> dict:
     browser.headers.update({'Origin': ORIGIN})

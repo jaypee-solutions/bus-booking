@@ -1,8 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Bookings } from '../src/Bookings'
 import { de } from '../src/de'
+import { cleanDrafts, useDraft } from '../src/draft'
 
 const transport = vi.hoisted(() => {
   const request = vi.fn<typeof fetch>()
@@ -24,6 +33,8 @@ const field = (id: string, kind: string, choices: string[] = []) => ({
   approved: false,
 })
 const page = {
+  draft_scope: 'actor',
+  default_values: {},
   timezone: 'Europe/Berlin',
   fields: [
     field('text', 'text'),
@@ -87,10 +98,98 @@ const check = (label: string) => fireEvent.click(screen.getByLabelText(label))
 const submit = () => fireEvent.click(screen.getByRole('button', { name: de.bookSubmit }))
 const ready = () => screen.findByRole('button', { name: de.bookSubmit })
 
+const stored = new Map<string, string>()
+beforeEach(() => {
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => stored.set(key, value),
+    removeItem: (key: string) => stored.delete(key),
+    key: (index: number) => [...stored.keys()][index],
+    get length() {
+      return stored.size
+    },
+  })
+})
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
+  stored.clear()
   transport.mockReset()
   posts.length = 0
+})
+
+test('recovers only the same account after expiry and requires a reviewed submission', async () => {
+  serve({ ...page, default_values: { text: 'Robin' } })
+  const client = await open()
+  await ready()
+  expect(screen.getByLabelText('Extra text')).toHaveProperty('value', 'Robin')
+  type(de.bookPurpose, 'Private')
+  transport.mockImplementation(async () => json({}, 401))
+  await client.invalidateQueries()
+  await screen.findByRole('alert')
+  serve({ ...page, draft_scope: 'another' })
+  await client.invalidateQueries()
+  await ready()
+  expect(screen.getByLabelText(de.bookPurpose)).toHaveProperty('value', '')
+  serve(page, json(booking, 201))
+  await client.invalidateQueries()
+  await screen.findByText(de.restored)
+  expect(screen.getByLabelText(de.bookPurpose)).toHaveProperty('value', 'Private')
+  const button = await ready()
+  fireEvent.submit(button.closest('form') as HTMLFormElement)
+  expect(posts).toEqual([])
+  fireEvent.click(screen.getByText(de.review))
+  submit()
+  await screen.findByText(new RegExp(de.bookConfirmed))
+  expect(stored.size).toBe(0)
+})
+
+test('separates unsaved changes when switching resources', () => {
+  const { result, rerender } = renderHook(
+    (resource: string) => useDraft('actor', resource, 'create', '1', ''),
+    { initialProps: 'room' },
+  )
+  act(() => result.current.setValue('Team'))
+  rerender('bus')
+  expect(result.current.value).toBe('')
+  rerender('room')
+  expect(result.current.value).toBe('Team')
+})
+
+test('drops expired and broken records, retaining other local settings', () => {
+  stored.set('booking-draft:broken', '{')
+  stored.set('booking-draft:old', JSON.stringify({ expires: Date.now() }))
+  stored.set('view', 'week')
+  cleanDrafts()
+  expect([...stored]).toEqual([['view', 'week']])
+})
+
+test('rejects stale definitions and clears drafts across tabs and at the original deadline', async () => {
+  serve(page)
+  const client = await open()
+  await ready()
+  type(de.bookPurpose, 'Team')
+  serve(plain)
+  await client.invalidateQueries()
+  await screen.findByText(de.staleDraft)
+  fireEvent.submit(screen.getByText(de.discard).closest('form') as HTMLFormElement)
+  fireEvent.click(screen.getByText(de.discard))
+  expect(stored.size).toBe(0)
+  type(de.bookPurpose, 'Camp')
+  const [key] = stored.keys()
+  stored.clear()
+  fireEvent(window, new StorageEvent('storage', { key: 'other' }))
+  expect(screen.getByLabelText(de.bookPurpose)).toHaveProperty('value', 'Camp')
+  fireEvent(window, new StorageEvent('storage', { key }))
+  expect(screen.getByLabelText(de.bookPurpose)).toHaveProperty('value', '')
+  vi.useFakeTimers()
+  type(de.bookPurpose, 'Test')
+  vi.advanceTimersByTime(3600000)
+  type(de.bookPurpose, 'Trip')
+  act(() => vi.advanceTimersByTime(23 * 3600000))
+  expect(stored.size).toBe(0)
+  fireEvent(window, new StorageEvent('storage'))
+  expect(screen.getByLabelText(de.bookPurpose)).toHaveProperty('value', '')
 })
 
 test('books with all inputs, confirms, resets and uses a new request id afterwards', async () => {

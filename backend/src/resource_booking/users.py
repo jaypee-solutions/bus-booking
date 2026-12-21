@@ -58,14 +58,6 @@ def migrate(engine: sa.Engine) -> None:
         command.upgrade(config, 'head')
         # A restarted worker cannot attest to a previous provider configuration.
         db.exec_driver_sql('UPDATE users SET admin_until=0 WHERE admin_until != 0')
-        scrub_user_audit(db)
-
-
-def scrub_user_audit(db: sa.Connection) -> None:
-    db.exec_driver_sql(
-        'UPDATE user_audit SET actor = NULL, target = NULL '
-        "WHERE actor IS NOT NULL AND occurred <= unixepoch('now', '-3 years', 'floor')"
-    )
 
 
 def _audit(db: sa.Connection, actor: str, target: str, action: str) -> None:

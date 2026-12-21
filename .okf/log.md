@@ -2,6 +2,10 @@
 
 ## 2026-12-21
 
+* Recorded [draft recovery and booking changes](decisions/reservation-storage.md),
+  [privacy ledger and restore](decisions/privacy-and-retention.md) and
+  [offline Sportbus reconciliation](decisions/launch-and-migration.md).
+
 * Recorded [calendar disclosure](decisions/access-and-visibility.md), saved filters and
   availability independent of display filters.
 

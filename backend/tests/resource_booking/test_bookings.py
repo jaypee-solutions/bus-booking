@@ -82,7 +82,8 @@ def test__bookings__owner_visibility_and_access_loss(
     body = {**_body(end_time='23:59'), 'versions': {key: 1}}
     assert browser.post(path, headers=guest, json=body).json() == {'detail': {key: 'required'}}
     body['values'] = {key: 'Robin'}
-    response = browser.post(path, headers=guest, json=body)
+    assert browser.post(path, headers={'X-Draft-Scope': form.json()['draft_scope']}, json=body).status_code == 403
+    response = browser.post(path, headers={**guest, 'X-Draft-Scope': user}, json=body)
     assert response.status_code == 201
     assert response.headers['cache-control'] == 'no-store'
     saved = response.json()

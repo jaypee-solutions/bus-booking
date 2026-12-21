@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { de } from '../src/de'
 import { SessionPanel } from '../src/SessionPanel'
@@ -33,7 +33,13 @@ test.each(['anonymous', 'expired'])('offers one sign-in for %s sessions', async 
 
 test('assigned users get resource navigation without policy administration', async () => {
   openAccount('assigned')
-  expect((await screen.findByRole('link')).getAttribute('href')).toBe('/resources')
+  expect((await screen.findByRole('link', { name: de.myResources })).getAttribute('href')).toBe(
+    '/resources',
+  )
+  expect(screen.getByRole('link', { name: de.history }).getAttribute('href')).toBe('/bookings')
+  vi.stubGlobal('localStorage', { length: 1, key: () => 'booking-draft:one', removeItem: vi.fn() })
+  fireEvent.submit(screen.getByText(de.logout).closest('form') as HTMLFormElement)
+  expect(localStorage.removeItem).toHaveBeenCalledWith('booking-draft:one')
   expect(screen.queryByText('Berechtigungen verwalten')).toBeNull()
 })
 

@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
+import { Audit } from './Audit'
 import { api } from './api'
 import { BookingGroups } from './BookingGroups'
 import { Button } from './components/ui/button'
 import { de } from './de'
+import { cleanDrafts } from './draft'
+import { Notifications } from './Notifications'
 import { Permissions } from './Permissions'
+import { Privacy } from './Privacy'
 import { UserManagement } from './UserManagement'
 
 async function getSession({ signal }: { signal: AbortSignal }) {
@@ -55,18 +59,26 @@ export function SessionPanel() {
               </form>
             ))}
           {(state === 'admin' || state === 'assigned') && (
-            <a className="block py-3 font-semibold" href="/resources">
-              {state === 'admin' ? de.resources : de.myResources}
-            </a>
+            <nav className="grid gap-2">
+              <a className="block py-3 font-semibold" href="/resources">
+                {state === 'admin' ? de.resources : de.myResources}
+              </a>
+              <a className="block py-3 font-semibold" href="/bookings">
+                {de.history}
+              </a>
+            </nav>
           )}
           {state === 'admin' && (
             <>
               <Permissions />
               <UserManagement />
               <BookingGroups />
+              <Notifications />
+              <Audit />
+              <Privacy />
             </>
           )}
-          <form action="/admin/logout" method="post">
+          <form action="/admin/logout" method="post" onSubmit={() => cleanDrafts(true)}>
             <Button variant="outline" type="submit">
               {de.logout}
             </Button>

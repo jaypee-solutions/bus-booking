@@ -244,6 +244,10 @@ def fields_router(authorize: Authorize, scoped: Authorize) -> APIRouter:
             ):
                 raise HTTPException(409, 'changed')
             if change.approved:
+                if not actor.db.exec_driver_sql(
+                    'SELECT allow_public_fields FROM resources WHERE id=?', (resource_id,)
+                ).scalar_one():
+                    raise HTTPException(403, 'denied')
                 actor.db.exec_driver_sql(
                     'INSERT OR IGNORE INTO field_approvals VALUES (?,?,?)', (resource_id, field_id, change.version)
                 )

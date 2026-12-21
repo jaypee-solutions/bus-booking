@@ -25,14 +25,20 @@ from fastapi import APIRouter, Form, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field, SecretStr, StrictInt
 
+from resource_booking.audit import audit_router
 from resource_booking.booking_groups import booking_groups_router
 from resource_booking.bookings import bookings_router
 from resource_booking.calendar import calendar_router
 from resource_booking.fields import fields_router
+from resource_booking.lifecycle import lifecycle_router
+from resource_booking.mail import SMTP
+from resource_booking.notifications import notifications_router
 from resource_booking.permissions import has_access, permissions_router, refresh_memberships
+from resource_booking.privacy import privacy_router
 from resource_booking.publication import Viewer, publication_router
-from resource_booking.resources import resources_router, scrub_resource_audit
-from resource_booking.users import Actor, bind, migrate, scrub_user_audit, users_router
+from resource_booking.resources import resources_router
+from resource_booking.retention import expire_invitations
+from resource_booking.users import Actor, bind, migrate, users_router
 
 Origin = Annotated[str, Field(pattern=r'^https://[a-zA-Z0-9.-]+(:\d+)?$')]
 Endpoint = Annotated[str, Field(pattern=r'^https://[a-zA-Z0-9.-]+(:\d+)?/[^?#\s]*$')]
@@ -194,22 +200,16 @@ def _first_logout(db: sa.Connection, jti: str, expiry: int) -> bool:
     return result.rowcount == 1
 
 
-def _scrub_audit(db: sa.Connection) -> None:
-    db.exec_driver_sql(
-        'UPDATE identity_audit SET issuer = NULL, subject = NULL '
-        "WHERE subject IS NOT NULL AND occurred <= unixepoch('now', '-3 years', 'floor')"
-    )
-
-
 def _audit(db: sa.Connection, action: str, identity: _Identity) -> None:
-    _scrub_audit(db)
     db.exec_driver_sql(
         'INSERT INTO identity_audit (action, issuer, subject) VALUES (?, ?, ?)',
         (action, identity.issuer, identity.subject),
     )
 
 
-def identity_router(config: PocketID | None, engine: sa.Engine, site: Path | None) -> APIRouter:
+def identity_router(
+    config: PocketID | None, engine: sa.Engine, site: Path | None, smtp: SMTP | None, data_dir: Path
+) -> APIRouter:
     """Keep the authorization flow bound to this browser and application process."""
     router = APIRouter()
     sessions: TLRUCache[str, _Session] = TLRUCache(1024, lambda _, session, now: session.expires, timer=time.time)
@@ -228,14 +228,14 @@ def identity_router(config: PocketID | None, engine: sa.Engine, site: Path | Non
             current = sessions.get(request.cookies.get(_SESSION_COOKIE, ''))
             if not current:
                 raise HTTPException(401, 'expired')
+            if request.headers.get('X-Draft-Scope', current.user_id) != current.user_id:
+                raise HTTPException(403, 'denied')
             if not (current.admin or scoped) or (request.method != 'GET' and request.headers.get('origin') != origin):
                 raise HTTPException(403, 'denied')
             with engine.begin() as db:
                 if request.method != 'GET':
                     db.exec_driver_sql('PRAGMA foreign_keys=ON')
                     db.exec_driver_sql('BEGIN IMMEDIATE')
-                    scrub_user_audit(db)
-                    scrub_resource_audit(db)
                 elif scoped:
                     db.exec_driver_sql('BEGIN')
                 yield Actor(db, current.user_id, current.verified_until > time.time(), revoke, current.admin)
@@ -248,8 +248,12 @@ def identity_router(config: PocketID | None, engine: sa.Engine, site: Path | Non
             yield Viewer(db, current.user_id if current else None, bool(current and current.admin))
 
     router.include_router(users_router(authorize))
+    router.include_router(privacy_router(authorize, data_dir))
     router.include_router(permissions_router(authorize))
     scoped_access = partial(authorize, scoped=True)
+    router.include_router(audit_router(scoped_access))
+    router.include_router(lifecycle_router(scoped_access))
+    router.include_router(notifications_router(scoped_access, smtp))
     router.include_router(publication_router(scoped_access, read_publication, site))
     router.include_router(booking_groups_router(authorize, scoped_access))
     router.include_router(bookings_router(scoped_access))
@@ -271,17 +275,6 @@ def identity_router(config: PocketID | None, engine: sa.Engine, site: Path | Non
                 return SessionView(state='admin', verified=current.verified_until > time.time())
             with engine.connect() as db:
                 return SessionView(state='assigned' if has_access(db, current.user_id) else 'unassigned')
-
-    with engine.begin() as db:
-        db.exec_driver_sql(
-            'CREATE TABLE IF NOT EXISTS identity_audit (occurred INTEGER NOT NULL DEFAULT (unixepoch()), '
-            'action TEXT NOT NULL, issuer TEXT, subject TEXT)'
-        )
-        db.exec_driver_sql(
-            'CREATE INDEX IF NOT EXISTS identity_audit_expiry ON identity_audit(occurred) WHERE subject IS NOT NULL'
-        )
-        _scrub_audit(db)
-        scrub_resource_audit(db)
 
     if config is None:
         return router
@@ -372,8 +365,9 @@ def identity_router(config: PocketID | None, engine: sa.Engine, site: Path | Non
                     return _deny()
                 verified_until = login.started + 300
             with engine.begin() as db:
+                db.exec_driver_sql('PRAGMA foreign_keys=ON')
                 db.exec_driver_sql('BEGIN IMMEDIATE')
-                scrub_user_audit(db)
+                expire_invitations(db)
                 user_id = bind(
                     db,
                     identity.issuer,
