@@ -1,5 +1,13 @@
 # Update Log
 
+## 2026-12-20
+
+* Split the [Resource Booking](project.md) release contract from TSV cutover. Recorded Pocket ID
+  for all users, scoped grants, resource configuration, privacy, outbox and deployment decisions.
+
+* Defined the [resource booking platform](decisions/resource-platform.md), Sportbus-only launch
+  and React frontend served alongside FastAPI.
+
 ## 2026-12-19
 
 * Recorded [Pocket ID access](decisions/access-and-visibility.md) and both logout directions.

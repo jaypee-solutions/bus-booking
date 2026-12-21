@@ -1,0 +1,36 @@
+---
+type: Decision
+title: Resource booking platform
+description: Resource boundaries, Sportbus launch scope and browser deployment.
+tags: [resource, frontend, deployment]
+timestamp: "2026-12-20T00:00:00Z"
+sources:
+  - id: resources
+    resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/adr/0006-exclusive-resources.md
+    title: Reserve one exclusive resource per booking
+  - id: frontend
+    resource: https://github.com/jaypee-solutions/bus-booking/blob/main/docs/adr/0007-react-fastapi.md
+    title: Build the browser interface separately and deploy it with FastAPI
+---
+
+# Resource booking platform
+
+One installation serves one organization. Each booking exclusively reserves one resource.
+Overlaps conflict only within that resource. The [first deployment](launch-and-migration.md)
+provisions only the Sportbus; a room is a test case, not launch inventory.[^resources]
+
+Resource Types and resources supply versioned fields. Category is navigation only. Resource
+settings override inherited type and organization defaults. Never retroactively invalidate an
+existing booking. See `docs/adr/0009-resource-configuration.md` for the policy boundary.
+
+Build the planned React and TypeScript frontend with Vite and pnpm. Serve it with the FastAPI
+modular monolith under one origin, one image and a typed `/api/v1` contract. Enforce
+[visibility](access-and-visibility.md) on the server. Keep separate quality gates for frontend
+and backend and test their integration with Playwright.[^frontend]
+
+The [product requirements](../project.md) distinguish the R1 production foundation, R2 general
+resource management and R3 integrations and advanced workflows. Do not treat later capabilities
+as launch dependencies.
+
+[^resources]: Reserve one exclusive resource per booking
+[^frontend]: Build the browser interface separately and deploy it with FastAPI
