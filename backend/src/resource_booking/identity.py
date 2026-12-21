@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field, SecretStr, StrictInt
 from resource_booking.booking_groups import booking_groups_router
 from resource_booking.fields import fields_router
 from resource_booking.permissions import has_access, permissions_router, refresh_memberships
+from resource_booking.publication import Viewer, publication_router
 from resource_booking.resources import resources_router, scrub_resource_audit
 from resource_booking.users import Actor, bind, migrate, scrub_user_audit, users_router
 
@@ -237,9 +238,17 @@ def identity_router(config: PocketID | None, engine: sa.Engine, site: Path | Non
                     db.exec_driver_sql('BEGIN')
                 yield Actor(db, current.user_id, current.verified_until > time.time(), revoke, current.admin)
 
+    @contextmanager
+    def read_publication(request: Request) -> Generator[Viewer]:
+        with lock, engine.connect() as db:
+            current = sessions.get(request.cookies.get(_SESSION_COOKIE, ''))
+            db.exec_driver_sql('BEGIN')
+            yield Viewer(db, current.user_id if current else None, bool(current and current.admin))
+
     router.include_router(users_router(authorize))
     router.include_router(permissions_router(authorize))
     scoped_access = partial(authorize, scoped=True)
+    router.include_router(publication_router(scoped_access, read_publication, site))
     router.include_router(booking_groups_router(authorize, scoped_access))
     router.include_router(resources_router(authorize, site, scoped_access))
     router.include_router(fields_router(authorize, scoped_access))

@@ -10,11 +10,10 @@ from zoneinfo import available_timezones
 import sqlalchemy as sa
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 
-from resource_booking.permissions import has_access
 from resource_booking.users import Actor
 
 _ZONES = sorted(available_timezones() - {'localtime', 'posixrules'})
@@ -156,17 +155,20 @@ def resources_router(
         index = site / 'index.html'
 
         @router.get('/resources', include_in_schema=False)
-        @router.get('/resources/{slug}', include_in_schema=False)
-        def page(request: Request, slug: str | None = None) -> FileResponse:
+        def page(request: Request) -> Response:
             with scoped(request) as actor:
-                if actor.admin:
-                    if (
-                        slug is not None
-                        and not actor.db.exec_driver_sql('SELECT 1 FROM resources WHERE slug=?', (slug,)).first()
-                    ):
-                        raise HTTPException(404, 'missing')
-                elif not has_access(actor.db, actor.id, slug):
-                    raise HTTPException(403, 'denied')
+                if not actor.admin:
+                    slugs = (
+                        actor.db.exec_driver_sql(
+                            'SELECT slug FROM visible_resources WHERE user_id=? LIMIT 2', (actor.id,)
+                        )
+                        .scalars()
+                        .all()
+                    )
+                    if not slugs:
+                        raise HTTPException(403, 'denied')
+                    if len(slugs) == 1:
+                        return RedirectResponse(f'/resources/{slugs[0]}', headers={'Cache-Control': 'no-store'})
                 return FileResponse(index, headers={'Cache-Control': 'no-store'})
 
     @router.get('/api/v1/resources')

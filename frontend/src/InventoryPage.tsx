@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { api } from './api'
 import { BookingFields } from './BookingFields'
 import { Button } from './components/ui/button'
 import { de } from './de'
+import { PublicationEditor } from './PublicationEditor'
 import type { components } from './schema'
 
 type Schema = components['schemas']
@@ -34,7 +35,11 @@ function useSave() {
       const result = failure.safeParse(error)
       throw new Error(result.success ? de.inventoryErrors[result.data.detail] : de.invalidResource)
     },
-    onSettled: () => client.invalidateQueries({ queryKey: key }),
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: key }),
+        client.invalidateQueries({ queryKey: ['discovery'] }),
+      ]),
   })
 }
 function options(labels: Record<string, string>) {
@@ -307,7 +312,7 @@ function Detail({ item, inventory }: { item: Item; inventory: Inventory }) {
     </section>
   )
 }
-export function InventoryPage({ slug }: { slug?: string }) {
+export function InventoryPage({ slug, children }: { slug?: string; children?: ReactNode }) {
   useEffect(() => {
     const original = document.title
     document.title = `${de.resources} · Resource Booking`
@@ -358,6 +363,12 @@ export function InventoryPage({ slug }: { slug?: string }) {
             key={inventory.resources[0].version}
             inventory={inventory}
           />
+          {children}
+          {inventory.resources[0].manageable && inventory.resources[0].state !== 'archived' && (
+            <section className="panel">
+              <PublicationEditor id={inventory.resources[0].id} />
+            </section>
+          )}
           {inventory.admin && inventory.resources[0].state !== 'archived' && (
             <section className="panel">
               <BookingFields scope="resource" id={inventory.resources[0].id} />

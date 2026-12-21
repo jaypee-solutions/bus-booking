@@ -88,7 +88,7 @@ def test__permissions__union_and_revocation(browser: TestClient, requests_mock: 
     update = {**ACTIVE, 'version': 2, 'timezone': 'Europe/Berlin'}
     assert browser.put(path, json=update, headers=guest).status_code == 403
     assert browser.get('/resources/sportbus', headers=guest).status_code == 200
-    assert browser.get('/resources/private', headers=guest).status_code == 403
+    assert browser.get('/resources/private', headers=guest).status_code == 404
     assert browser.get(RESOURCES + '?slug=private', headers=guest).status_code == 403
     assert browser.get(RESOURCES + '?slug=unknown', headers=guest).status_code == 403
     guest = _login(browser, requests_mock, 'guest', ['coach'])
@@ -118,7 +118,7 @@ def test__permissions__union_and_revocation(browser: TestClient, requests_mock: 
         assert browser.post(POLICY, json={**change, 'remove': True}).status_code == 204
     assert browser.post(POLICY, json={**direct, 'remove': True}).status_code == 409
     assert browser.get(RESOURCES, headers=guest).status_code == 403
-    assert browser.get('/resources/sportbus', headers=guest).status_code == 403
+    assert browser.get('/resources/sportbus', headers=guest).status_code == 404
     assert browser.get('/api/v1/session', headers=guest).json()['state'] == 'unassigned'
     assert browser.post(POLICY, json={**inherited, 'remove': True}).status_code == 204
 

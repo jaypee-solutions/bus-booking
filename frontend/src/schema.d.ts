@@ -54,6 +54,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/resources/{resource_id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings */
+        get: operations["settings_api_v1_resources__resource_id__publication_get"];
+        /** Publish */
+        put: operations["publish_api_v1_resources__resource_id__publication_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Discover */
+        get: operations["discover_api_v1_discovery_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/discovery/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Information */
+        get: operations["information_api_v1_discovery__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/booking-groups": {
         parameters: {
             query?: never;
@@ -419,6 +471,14 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** DisplayItem */
+        DisplayItem: {
+            kind: components["schemas"]["Kind"];
+            /** Text */
+            text: string;
+            /** Url */
+            url: string | null;
+        };
         /** FieldInput */
         FieldInput: {
             /** Label */
@@ -560,6 +620,19 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** InformationItem */
+        InformationItem: {
+            kind: components["schemas"]["Kind"];
+            /**
+             * Access
+             * @enum {string}
+             */
+            access: "public" | "authorized" | "owner";
+            /** Text */
+            text: string;
+            /** Url */
+            url: string | null;
+        };
         /** Inventory */
         Inventory: {
             /** Admin */
@@ -580,6 +653,15 @@ export interface components {
             note: string;
             /** Addresses */
             addresses: string[];
+        };
+        /** @enum {string} */
+        Kind: "description" | "location" | "instructions" | "contact" | "link";
+        /** Listing */
+        Listing: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
         };
         /** Mapping */
         Mapping: {
@@ -628,6 +710,15 @@ export interface components {
              * @enum {string}
              */
             template: "vehicle" | "room" | "equipment" | "custom";
+        };
+        /** Occupied */
+        Occupied: {
+            /** Start Utc */
+            start_utc: number;
+            /** End Utc */
+            end_utc: number;
+            /** Group */
+            group: string | null;
         };
         /** Organization */
         Organization: {
@@ -681,6 +772,20 @@ export interface components {
              */
             status: "active" | "pending" | "suspended";
         };
+        /** Publication */
+        Publication: {
+            /** Version */
+            version: number;
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "private" | "listed" | "occupancy";
+            /** Owner Hours */
+            owner_hours: number;
+            /** Items */
+            items: components["schemas"]["InformationItem"][];
+        };
         /** Rename */
         Rename: {
             /** Name */
@@ -731,6 +836,21 @@ export interface components {
              * @enum {string}
              */
             state: "draft" | "active" | "inactive" | "archived";
+        };
+        /** ResourceInformation */
+        ResourceInformation: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Assigned */
+            assigned: boolean;
+            /** Timezone */
+            timezone: string;
+            /** Items */
+            items: components["schemas"]["DisplayItem"][];
+            /** Occupancy */
+            occupancy: components["schemas"]["Occupied"][] | null;
         };
         /** ResourceType */
         ResourceType: {
@@ -996,6 +1116,121 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settings_api_v1_resources__resource_id__publication_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Publication"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_api_v1_resources__resource_id__publication_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Publication"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discover_api_v1_discovery_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listing"][];
+                };
+            };
+        };
+    };
+    information_api_v1_discovery__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceInformation"];
+                };
             };
             /** @description Validation Error */
             422: {
