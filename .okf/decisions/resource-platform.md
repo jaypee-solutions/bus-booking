@@ -11,6 +11,9 @@ sources:
   - id: frontend
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0007-react-fastapi.md
     title: Build the browser interface separately and deploy it with FastAPI
+  - id: prototype
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0014-prototype-boundary.md
+    title: Keep booking simulations outside the deployed application
 ---
 
 # Resource booking platform
@@ -33,9 +36,16 @@ with temporary storage and without provider credentials. `pnpm check:api` detect
 types. Register browser paths explicitly: never return the start page for unknown API, asset or
 identity paths. Run `pnpm smoke` against the runtime image, not the Vite server.[^frontend]
 
+Review booking interactions on `prototype/21-booking`, not in the production image. In its
+`frontend/` directory, install with `pnpm install --frozen-lockfile`, run `pnpm prototype` and
+use `pnpm test:prototype` in another terminal. Share tokens and native controls, never mock
+access grants or confirmations in the real client. Keep human approval separate from automated
+keyboard, simulated touch and accessibility results.[^prototype]
+
 The [product requirements](../project.md) distinguish the R1 production foundation, R2 general
 resource management and R3 integrations and advanced workflows. Do not treat later capabilities
 as launch dependencies.
 
 [^resources]: Reserve one exclusive resource per booking
 [^frontend]: Build the browser interface separately and deploy it with FastAPI
+[^prototype]: Keep booking simulations outside the deployed application
