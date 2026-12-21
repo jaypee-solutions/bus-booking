@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
+import { de } from '../prototype/de'
 
 const url = 'http://localhost:5181/prototype/'
 async function accessibility(page: Page) {
@@ -49,7 +50,7 @@ test('role scope, loading, failure, empty and denial', async ({ page }) => {
   for (const [key, text] of [
     ['visitor', 'Mit Pocket ID anmelden'],
     ['empty', 'Keine Ressourcen verfügbar.'],
-    ['denied', 'Kein Zugriff auf diese Ressource.'],
+    ['denied', de.denied],
     ['loading', 'Kalender wird geladen …'],
     ['error', 'Kalender konnte nicht geladen werden.'],
   ]) {

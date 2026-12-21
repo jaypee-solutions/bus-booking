@@ -58,7 +58,7 @@ repos:
     hooks:
       - id: codespell
         # Lockfile integrity hashes and German translations are not English prose.
-        exclude: ^frontend/(pnpm-lock\.yaml|src/de\.ts)$
+        exclude: ^frontend/(pnpm-lock\.yaml|(src|prototype)/de\.ts)$
   - repo: local
     hooks:
       # pyright and pytest run through `uv run` rather than in an isolated pre-commit venv,
