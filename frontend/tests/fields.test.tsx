@@ -325,7 +325,7 @@ test('edits a field with its version and cancels without writing', async () => {
       },
     },
   ])
-  expect(screen.queryByRole('group', { name: /Feld bearbeiten/ })).toBeNull()
+  expect(screen.queryByRole('group', { name: new RegExp(de.fieldEdit) })).toBeNull()
 })
 
 test('a stale edit closes the form and shows the reloaded values', async () => {
@@ -339,7 +339,7 @@ test('a stale edit closes the form and shows the reloaded values', async () => {
   fireEvent.click(screen.getByRole('button', { name: de.fieldSave }))
   await screen.findByText('Neu', { selector: 'strong' })
   expect(screen.getByRole('alert').textContent).toBe(de.fieldWriteErrors.conflict)
-  expect(screen.queryByRole('group', { name: /Feld bearbeiten/ })).toBeNull()
+  expect(screen.queryByRole('group', { name: new RegExp(de.fieldEdit) })).toBeNull()
 })
 
 test('deletes only after confirmation, sending the version', async () => {
@@ -368,7 +368,9 @@ test('inherited fields are read-only but public ones can be approved and revoked
   expect(inherited.getAttribute('data-inherited')).toBe('true')
   expect(inherited.textContent).toContain(de.fieldInherited)
   expect(
-    within(inherited).queryByRole('button', { name: /Feld bearbeiten|Feld löschen/ }),
+    within(inherited).queryByRole('button', {
+      name: new RegExp(`${de.fieldEdit}|${de.fieldDelete}`),
+    }),
   ).toBeNull()
   expect(row('Personen').getAttribute('data-inherited')).toBe('false')
   expect(within(row('Personen')).getByText(de.fieldPending)).toBeTruthy()
