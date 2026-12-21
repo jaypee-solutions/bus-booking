@@ -24,6 +24,8 @@ The service provides SQLite WAL, health reporting and
 The German React client supports invitations, suspension, scoped resource permissions,
 resource administration, booking field previews, [Booking Groups](decisions/booking-groups.md),
 resource publication, visitor discovery and organization defaults through versioned APIs.
+Bookers can [reserve an authorized resource](decisions/reservation-storage.md) and see their
+own confirmations. Notification intent is separate from mail delivery.
 See the [backend cutover](decisions/backend-cutover.md) before upgrading an installation.
 
 TSV's [Sportbus launch](decisions/launch-and-migration.md) uses a separate initialization and

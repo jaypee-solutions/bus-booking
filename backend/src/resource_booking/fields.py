@@ -175,7 +175,7 @@ def _change(db: sa.Connection, scope: Scope, target: str, field_id: str, version
     db.exec_driver_sql('DELETE FROM field_approvals WHERE field_id=?', (field_id,))
 
 
-def _preview(actor: Actor, resource: str, manager: bool) -> list[FieldView]:
+def visible_fields(actor: Actor, resource: str, manager: bool) -> list[FieldView]:
     if not actor.admin:
         access = actor.db.exec_driver_sql(
             'SELECT manager FROM visible_resources WHERE user_id=? AND resource_id=?', (actor.id, resource)
@@ -193,7 +193,7 @@ def _preview(actor: Actor, resource: str, manager: bool) -> list[FieldView]:
 
 
 def validate_fields(actor: Actor, resource: str, submission: Preview) -> None:
-    fields = _preview(actor, resource, submission.manager)
+    fields = visible_fields(actor, resource, submission.manager)
     if submission.versions != {item.id: item.version for item in fields}:
         raise HTTPException(409, 'changed')
     errors = {key: 'invalid' for key in submission.values.keys() - submission.versions.keys()}
@@ -257,7 +257,7 @@ def fields_router(authorize: Authorize, scoped: Authorize) -> APIRouter:
     def form(request: Request, response: Response, resource_id: str, manager: bool = False) -> list[FieldView]:
         response.headers['Cache-Control'] = 'no-store'
         with scoped(request) as actor:
-            return _preview(actor, resource_id, manager)
+            return visible_fields(actor, resource_id, manager)
 
     @router.post('/resources/{resource_id}/field-preview', status_code=204)
     def preview(request: Request, resource_id: str, submission: Preview) -> None:

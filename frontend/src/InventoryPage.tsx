@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { api } from './api'
 import { BookingFields } from './BookingFields'
+import { Bookings } from './Bookings'
 import { Button } from './components/ui/button'
 import { de } from './de'
 import { PublicationEditor } from './PublicationEditor'
@@ -363,6 +364,13 @@ export function InventoryPage({ slug, children }: { slug?: string; children?: Re
             key={inventory.resources[0].version}
             inventory={inventory}
           />
+          {inventory.resources[0].bookable && (
+            <Bookings
+              key={inventory.resources[0].id}
+              id={inventory.resources[0].id}
+              zone={inventory.resources[0].effective_timezone}
+            />
+          )}
           {children}
           {inventory.resources[0].manageable && inventory.resources[0].state !== 'archived' && (
             <section className="panel">

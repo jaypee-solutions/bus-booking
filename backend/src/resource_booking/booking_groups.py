@@ -157,6 +157,21 @@ def _apply(actor: Actor, change: Change) -> None:
     )
 
 
+def group_choices(actor: Actor) -> GroupChoices:
+    enabled = actor.db.exec_driver_sql('SELECT groups_enabled FROM organization').scalar_one()
+    result = GroupChoices(enabled=enabled, groups=[], default_id=None)
+    if enabled:
+        for row in actor.db.exec_driver_sql(
+            """SELECT g.id,g.name,a.is_default FROM booking_groups g
+            JOIN affiliations a ON a.group_id=g.id WHERE a.user_id=? AND g.active ORDER BY g.name_key""",
+            (actor.id,),
+        ):
+            result.groups.append(GroupOption(id=row.id, name=row.name))
+            if row.is_default:
+                result.default_id = row.id
+    return result
+
+
 def booking_groups_router(authorize: Authorize, scoped: Authorize) -> APIRouter:
     router = APIRouter(prefix='/api/v1/booking-groups')
 
@@ -176,17 +191,6 @@ def booking_groups_router(authorize: Authorize, scoped: Authorize) -> APIRouter:
     def choices(request: Request, response: Response) -> GroupChoices:
         response.headers['Cache-Control'] = 'no-store'
         with scoped(request) as actor:
-            enabled = actor.db.exec_driver_sql('SELECT groups_enabled FROM organization').scalar_one()
-            result = GroupChoices(enabled=enabled, groups=[], default_id=None)
-            if enabled:
-                for row in actor.db.exec_driver_sql(
-                    """SELECT g.id,g.name,a.is_default FROM booking_groups g
-                    JOIN affiliations a ON a.group_id=g.id WHERE a.user_id=? AND g.active ORDER BY g.name_key""",
-                    (actor.id,),
-                ):
-                    result.groups.append(GroupOption(id=row.id, name=row.name))
-                    if row.is_default:
-                        result.default_id = row.id
-            return result
+            return group_choices(actor)
 
     return router

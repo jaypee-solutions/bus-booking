@@ -28,7 +28,7 @@ description: >-
 * [Privacy and retention](decisions/privacy-and-retention.md) -
   Retention, erasure and backup reconciliation for booking data.
 * [Reservation storage](decisions/reservation-storage.md) -
-  Intended SQLite write serialization and backup design.
+  Atomic booking confirmation, duplicate protection and notification intent.
 * [Launch and migration](decisions/launch-and-migration.md) -
   Sportbus-only launch scope and explicit migration cutover gates.
 

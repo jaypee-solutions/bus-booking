@@ -2,6 +2,9 @@
 
 ## 2026-12-21
 
+* Recorded [booking confirmation](decisions/reservation-storage.md), including the final clock
+  check, duplicate attempts, versioned answers and atomic notification intent.
+
 * Recorded [resource publication](decisions/access-and-visibility.md), shared URLs, separate
   occupancy controls and the confirmed owner's access window.
 

@@ -4,6 +4,7 @@ import { api } from './api'
 import { Button } from './components/ui/button'
 import { de } from './de'
 import { InventoryPage } from './InventoryPage'
+import { period } from './period'
 import type { components } from './schema'
 
 type Information = components['schemas']['ResourceInformation']
@@ -28,11 +29,6 @@ function Plan({
   zone: string
   heading: Heading
 }) {
-  const format = new Intl.DateTimeFormat('de-DE', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: zone,
-  })
   return (
     <div className="grid gap-2">
       <Title className="font-bold">
@@ -44,7 +40,7 @@ function Plan({
         <ul className="grid gap-2">
           {entries.map((entry) => (
             <li key={entry.start_utc}>
-              {format.format(entry.start_utc * 1000)} – {format.format(entry.end_utc * 1000)}
+              {period({ ...entry, timezone: zone })}
               {entry.group && ` · ${entry.group}`}
             </li>
           ))}
