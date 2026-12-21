@@ -108,6 +108,18 @@ To restore access, confirm your identity, reopen the list and choose **Freischal
 The user must sign in again. Before suspending yourself, have another administrator sign in.
 Deleting a local account does not remove Pocket ID membership. Use suspension to block access.
 
+## Manage Booking Groups
+
+Open **Nutzergruppen verwalten** as an Organization Admin. Create groups, select a user or
+pending invitation, check the permitted groups and optionally choose one as the default.
+Save with **Zuordnung speichern**. This grants no resource access.
+
+Groups start disabled and empty. Use **Pflicht aktivieren** after assigning memberships:
+a Booker without an eligible group cannot make a new booking while the requirement is active.
+Disabling hides affiliations without deleting them. Renaming updates linked displays.
+Deactivating removes that group's assignments and defaults, not historical links. Reassign
+members explicitly after reactivation.
+
 ## Delegate resource access
 
 As an Organization Admin, choose **Identität erneut bestätigen**, then **Berechtigungen verwalten**.

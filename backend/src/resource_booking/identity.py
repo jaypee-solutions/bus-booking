@@ -25,6 +25,7 @@ from fastapi import APIRouter, Form, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from pydantic import BaseModel, Field, SecretStr, StrictInt
 
+from resource_booking.booking_groups import booking_groups_router
 from resource_booking.fields import fields_router
 from resource_booking.permissions import has_access, permissions_router, refresh_memberships
 from resource_booking.resources import resources_router, scrub_resource_audit
@@ -239,6 +240,7 @@ def identity_router(config: PocketID | None, engine: sa.Engine, site: Path | Non
     router.include_router(users_router(authorize))
     router.include_router(permissions_router(authorize))
     scoped_access = partial(authorize, scoped=True)
+    router.include_router(booking_groups_router(authorize, scoped_access))
     router.include_router(resources_router(authorize, site, scoped_access))
     router.include_router(fields_router(authorize, scoped_access))
 

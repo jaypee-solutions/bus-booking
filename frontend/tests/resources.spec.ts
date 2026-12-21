@@ -108,12 +108,15 @@ test('configure room and vehicle, archive and delegate one resource', async ({
   await page.getByText(de.permCreateGroup).click()
   await page.getByLabel(`${de.permProviderGroup}: Team`).fill('caretaker')
   await page.getByRole('button', { name: new RegExp(de.permAddMapping) }).click()
+  await expect(page.getByRole('button', { name: /caretaker · Team/ })).toBeEnabled()
   await page.getByRole('combobox', { name: de.permRole }).selectOption('manager')
   await page
     .getByRole('combobox', { name: de.permResource, exact: true })
     .selectOption({ label: 'Bus · sportbus' })
   await page.getByRole('combobox', { name: de.permSubject }).selectOption({ label: 'Team' })
-  await page.getByText(de.permAddGrant).press('Enter')
+  const grant = page.getByRole('button', { name: de.permAddGrant })
+  await expect(grant).toBeEnabled()
+  await grant.press('Enter')
   const remove = page.getByRole('button', { name: new RegExp(de.permRemoveGrant) })
   await expect(remove).toBeEnabled()
   const other = await browser.newPage({

@@ -8,7 +8,7 @@ Product and engineering decisions, with links to their requirements and ADRs.
 * [Booking intervals](booking-intervals.md) -
   Half-open reservation intervals and local end-of-day semantics.
 * [Booking groups](booking-groups.md) -
-  Canonical affiliation for club sections and approved outside organizations.
+  Permitted affiliations, defaults, deactivation and historical booking links.
 * [Access and visibility](access-and-visibility.md) -
   Pocket ID, invitations, suspension, direct and inherited grants and resource-scoped disclosure.
 * [Privacy and retention](privacy-and-retention.md) -
