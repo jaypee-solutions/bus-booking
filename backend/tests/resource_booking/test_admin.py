@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from jwt.algorithms import RSAAlgorithm
 from requests_mock import Mocker
 
-from bus_booking.application import Settings, create_app
+from resource_booking.application import Settings, create_app
 
 ISSUER = 'https://identity.example'
 ORIGIN = 'https://bus.example'
@@ -30,7 +30,7 @@ KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 @pytest.fixture
 def browser(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, requests_mock: Mocker) -> Iterator[TestClient]:
     monkeypatch.setenv(
-        'BUS_BOOKING_POCKET_ID',
+        'RESOURCE_BOOKING_POCKET_ID',
         json.dumps({'issuer': ISSUER, 'origin': ORIGIN, 'client_id': CLIENT, 'client_secret': 'test-only'}),
     )
     requests_mock.get(

@@ -1,5 +1,10 @@
 # Update Log
 
+## 2026-12-21
+
+* Recorded the [backend cutover](decisions/backend-cutover.md): new project and configuration
+  names, unchanged database and Pocket ID registration.
+
 ## 2026-12-20
 
 * Split the [Resource Booking](project.md) release contract from TSV cutover. Recorded Pocket ID

@@ -1,17 +1,19 @@
-# Bus Booking
+# Resource Booking
 
-Bus Booking is the TSV Blaichach Sportbus reservation service.
+Self-hosted resource reservations for one organization per installation. The backend currently
+provides storage health and Pocket ID administrator access. See the [product plan](docs/PRD.md)
+for booking workflows and the separate TSV deployment.
 
 ## Run locally
 
 ```bash
 mkdir -p .data
-BUS_BOOKING_DATA_DIR=.data uv run bus_booking
+RESOURCE_BOOKING_DATA_DIR="$PWD/.data" uv run --directory backend resource_booking
 ```
 
-Set `BUS_BOOKING_DATA_DIR` to an existing writable directory. Startup creates or opens
-`bus-booking.sqlite3` there and enables WAL. `BUS_BOOKING_HOST` defaults to `127.0.0.1` and
-`BUS_BOOKING_PORT` to `8000`. Logs go to stdout as JSON.
+Set `RESOURCE_BOOKING_DATA_DIR` to an existing writable directory. Startup creates or opens
+`bus-booking.sqlite3` there and enables WAL. `RESOURCE_BOOKING_HOST` defaults to `127.0.0.1` and
+`RESOURCE_BOOKING_PORT` to `8000`. Logs go to stdout as JSON.
 
 `curl -i http://127.0.0.1:8000/healthz` returns 200 when SQLite can acquire the writer lock in
 WAL mode, or 503 if storage is unavailable or busy. A failed probe never creates a new database.
@@ -19,17 +21,34 @@ WAL mode, or 503 if storage is unavailable or busy. A failed probe never creates
 ## Run in a container
 
 ```bash
-docker build -f Containerfile --target app-run -t bus-booking .
-docker run --rm -p 127.0.0.1:8000:8000 -v bus-booking-data:/data bus-booking
+docker build -f Containerfile --target app-run -t resource-booking .
+docker run --rm -p 127.0.0.1:8000:8000 -v resource-booking-data:/data resource-booking
 ```
 
 Run one container with one worker. Reuse the same volume at `/data` across replacements.
 Mount the whole directory, not just the database file: SQLite keeps WAL files alongside it.
 For bind mounts, grant write access to the container user (UID 1000).
 
+## Upgrade from Bus Booking
+
+1. Update existing clones with
+   `git remote set-url origin https://github.com/jaypee-solutions/resource-booking.git`
+   or the equivalent SSH URL. Build from the repository root; the Python project is in `backend/`.
+2. Stop the old worker. Back up the entire persistent directory, including SQLite sidecars.
+   Keep the same writable directory or named volume, for example `-v bus-booking-data:/data`.
+   **Do not use the fresh-install volume above.** An empty mount creates a new database.
+3. Replace the `BUS_BOOKING_` prefix with `RESOURCE_BOOKING_` for `DATA_DIR`, `HOST`, `PORT` and
+   `POCKET_ID` in service definitions and secret injection. Old names are not read. Use an
+   absolute data path: `--directory backend` changes the working directory. Keep the filename,
+   Pocket ID client, group and registered URLs unchanged.
+4. Replace `bus_booking` with `resource_booking` in start commands. Start one worker, verify
+   `/healthz`, check the original data and sign in again. Test both logout directions.
+   To roll back, stop the worker and restore the old image, command and configuration on the
+   same volume. No schema conversion is required.
+
 ## Administrator sign-in
 
-Without `BUS_BOOKING_POCKET_ID`, admin routes are disabled. Supply it as a secret JSON object
+Without `RESOURCE_BOOKING_POCKET_ID`, admin routes are disabled. Supply it as a secret JSON object
 with `issuer` (Pocket ID HTTPS origin), `origin` (public application HTTPS origin), `client_id`
 and `client_secret`. Use origins without trailing slashes. Discovery must succeed at startup.
 
@@ -53,27 +72,29 @@ This project uses [uv](https://docs.astral.sh/uv/) for environments and dependen
 command through it — never a bare `python`, `pytest` or `ruff`.
 
 ```bash
-uv sync                      # install dependencies and create .venv
+cd backend
+uv sync --locked             # install dependencies and create .venv
 uv run pytest --cov          # tests, behind a 100% branch coverage gate
 uv run ruff format           # format
 uv run ruff check --fix      # lint
 uv run pyright               # type check
-./scripts/run-all-checks.sh  # all of the above, in order
+../scripts/run-all-checks.sh # all of the above, in order
 ```
 
-Git hooks are installed at generation time; `pre-commit run --all-files --hook-stage manual` runs
-them on demand.
+From the repository root, install or refresh hooks after migration with
+`uv run --directory backend pre-commit install`. Use
+`uv run --directory backend pre-commit run --all-files --hook-stage manual` to run them on demand.
 
 ## Releasing
 
 Pushing a tag triggers `.github/workflows/release.yaml`, which creates a GitHub release with
-generated notes and publishes to PyPI with `uv build` / `uv publish`.
+generated notes and publishes to PyPI with `uv build` / `uv publish` from `backend/`.
 
 Publishing uses [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/), so no API
 token is stored in this repository. Before the first release, configure it once:
 
-1. On PyPI, add a trusted publisher for the project: owner `jaypee-solutions`, repository
-   `bus_booking`, workflow `release.yaml`, environment `pypi`.
+1. On PyPI, configure the `resource-booking` project: owner `jaypee-solutions`, repository
+   `resource-booking`, workflow `release.yaml`, environment `pypi`.
 2. In this repository's settings, create an environment named `pypi`.
 
 Until that is done the `publish` job will fail while the GitHub release still succeeds.

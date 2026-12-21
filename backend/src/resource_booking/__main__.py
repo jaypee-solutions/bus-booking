@@ -1,4 +1,4 @@
-"""Entry point for `python -m bus_booking`."""
+"""Entry point for `python -m resource_booking`."""
 
 import logging
 import sys
@@ -7,7 +7,7 @@ import uvicorn
 
 from pythonjsonlogger.json import JsonFormatter
 
-from bus_booking.application import Settings, create_app
+from resource_booking.application import Settings, create_app
 
 
 def main() -> None:

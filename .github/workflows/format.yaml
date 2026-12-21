@@ -13,6 +13,9 @@ permissions:
 
 jobs:
   format:
+    defaults:
+      run:
+        working-directory: backend
     runs-on: ubuntu-latest
     permissions:
       # the auto-commit step pushes the formatting result back to the branch
@@ -22,12 +25,14 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@v9.0.0
+        with:
+          working-directory: backend
 
       - name: Set up Python
         run: uv python install
 
       - name: Install the project
-        run: uv sync
+        run: uv sync --locked
 
       - name: Format
         run: uv run ruff format

@@ -45,16 +45,14 @@ FROM base AS build
 ARG VERSION
 ARG HOME
 
-WORKDIR /home/appuser
-COPY . app
-
 WORKDIR /home/appuser/app
+COPY backend/ .
 RUN sed -i "s/^version = \"0.0.0\"/version = \"$VERSION\"/" pyproject.toml && \
-    UV_PROJECT_ENVIRONMENT=$HOME uv sync --no-dev --no-editable
+    UV_PROJECT_ENVIRONMENT=$HOME uv sync --frozen --no-dev --no-editable
 
 FROM build AS dev-cache
 
-RUN uv sync
+RUN uv sync --frozen
 
 FROM base AS app-build
 
@@ -81,16 +79,16 @@ ARG HOME
 
 COPY --from=build $HOME $HOME
 
-# let all users execute bus_booking:
+# Let the non-root runtime use the installed environment and persistent volume.
 RUN chmod -R a+rX $HOME && install -d -o appuser -g appuser /data
 
-ENV BUS_BOOKING_DATA_DIR=/data \
-    BUS_BOOKING_HOST=0.0.0.0
+ENV RESOURCE_BOOKING_DATA_DIR=/data \
+    RESOURCE_BOOKING_HOST=0.0.0.0
 VOLUME ["/data"]
 EXPOSE 8000
-CMD ["/opt/python/bin/bus_booking"]
+CMD ["/opt/python/bin/resource_booking"]
 
-# provide bus_booking on PATH and venv for potential use by other scripts:
+# Provide the installed command and environment to scripts.
 ENV PATH="$HOME/bin:$PATH" \
     APP_VENV=$HOME
 

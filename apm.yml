@@ -1,6 +1,6 @@
-name: bus-booking
+name: resource-booking
 version: 1.0.0
-description: APM project for bus-booking
+description: APM project for resource-booking
 author: Jan-Peter Alten
 # Which agent platforms to deploy to.
 # Resolution order: --target flag > this field > auto-detect from filesystem.

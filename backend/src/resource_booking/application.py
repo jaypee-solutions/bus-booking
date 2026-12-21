@@ -1,4 +1,4 @@
-"""Bus Booking application wiring and storage readiness."""
+"""Resource Booking application wiring and storage readiness."""
 
 import sqlite3
 
@@ -11,13 +11,13 @@ from pydantic import DirectoryPath, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.exc import DBAPIError
 
-from bus_booking.admin import PocketID, admin_router
+from resource_booking.admin import PocketID, admin_router
 
 
 class Settings(BaseSettings):
     """Runtime configuration supplied by the operator."""
 
-    model_config = SettingsConfigDict(env_prefix='BUS_BOOKING_')
+    model_config = SettingsConfigDict(env_prefix='RESOURCE_BOOKING_')
 
     data_dir: DirectoryPath = Field(default=...)
     host: str = '127.0.0.1'
@@ -27,6 +27,7 @@ class Settings(BaseSettings):
 
 def create_app(settings: Settings) -> FastAPI:
     """Initialize the volume once and probe the existing database on every request."""
+    # Keep the on-volume name stable so upgrades never open a second, empty database.
     path = settings.data_dir.resolve() / 'bus-booking.sqlite3'
     with closing(sqlite3.connect(path)) as connection:
         connection.execute('PRAGMA journal_mode=WAL').fetchone()

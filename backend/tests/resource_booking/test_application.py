@@ -16,11 +16,11 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from bus_booking.application import Settings, create_app
+from resource_booking.application import Settings, create_app
 
 
 def test__settings__rejects_missing_volume(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv('BUS_BOOKING_DATA_DIR', str(tmp_path / 'missing'))
+    monkeypatch.setenv('RESOURCE_BOOKING_DATA_DIR', str(tmp_path / 'missing'))
     with pytest.raises(ValidationError, match='data_dir'):
         Settings()
 
@@ -52,11 +52,12 @@ def running_service(directory: Path) -> Generator[None]:
         port = sock.getsockname()[1]
     env = {
         **os.environ,
-        'BUS_BOOKING_DATA_DIR': str(directory),
-        'BUS_BOOKING_HOST': '127.0.0.1',
-        'BUS_BOOKING_PORT': str(port),
+        'RESOURCE_BOOKING_DATA_DIR': str(directory),
+        'RESOURCE_BOOKING_HOST': '127.0.0.1',
+        'RESOURCE_BOOKING_PORT': str(port),
     }
-    with subprocess.Popen(['bus_booking'], env=env) as process:
+    env.pop('RESOURCE_BOOKING_POCKET_ID', None)
+    with subprocess.Popen(['resource_booking'], env=env) as process:
         try:
             deadline = time.monotonic() + 10
             with httpx2.Client(trust_env=False) as client:
@@ -82,6 +83,7 @@ def test__application__restart_preserves_committed_state(tmp_path: Path) -> None
     path = tmp_path / 'bus-booking.sqlite3'
     with running_service(tmp_path), closing(sqlite3.connect(path)) as database:
         assert database.execute('PRAGMA journal_mode').fetchone() == ('wal',)
+        assert database.execute("SELECT name FROM sqlite_schema WHERE type = 'table'").fetchall() == []
         database.execute('CREATE TABLE smoke (value TEXT)')
         database.execute("INSERT INTO smoke VALUES ('committed')")
         database.commit()

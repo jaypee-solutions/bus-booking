@@ -16,6 +16,7 @@ description: >-
 
 * [decisions](decisions/index.md) - implementation-time decisions not captured (or not yet captured)
   as formal ADRs
+* [Backend cutover](decisions/backend-cutover.md) - Upgrade without changing storage or OIDC.
 * [Resource booking platform](decisions/resource-platform.md) -
   One organization per installation, exclusive resources and the React/FastAPI deployment.
 * [Booking intervals](decisions/booking-intervals.md) -

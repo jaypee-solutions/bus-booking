@@ -2,6 +2,12 @@
 dist
 */*_cache
 .venv
+backend/.venv
+backend/dist
+backend/coverage.*
+backend/.data
+**/__pycache__
+**/.env*
 .git
 .agents
 apm_modules

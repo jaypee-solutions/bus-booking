@@ -2,10 +2,10 @@
 _commit: v0.1.0
 _src_path: gh:jaypee-solutions/python-template
 cli: false
-cli_name: bus_booking
+cli_name: resource_booking
 email: support@jaypee.solutions
 full_name: Jan-Peter Alten
 github_username: jaypee-solutions
-module_name: bus_booking
-project_name: Bus Booking
-project_short_description: Bus Booking is a Python package.
+module_name: resource_booking
+project_name: Resource Booking
+project_short_description: Self-hosted service for exclusive resource reservations.

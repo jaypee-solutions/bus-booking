@@ -38,6 +38,8 @@ repos:
     hooks:
       # keep uv.lock in sync with pyproject.toml, including after history-changing operations:
       - id: uv-lock
+        files: ^backend/(uv\.lock|pyproject\.toml|uv\.toml)$
+        args: [--directory, backend]
         stages:
           - post-checkout
           - post-merge
@@ -61,7 +63,7 @@ repos:
       # because both need to resolve this project's own imports.
       - id: pyright
         name: pyright
-        entry: uv run pyright
+        entry: uv run --directory backend pyright
         language: system
         types_or:
           - python
@@ -70,7 +72,7 @@ repos:
         require_serial: true
       - id: pytest
         name: pytest
-        entry: uv run pytest --cov
+        entry: uv run --directory backend pytest --cov
         language: system
         types:
           - python
