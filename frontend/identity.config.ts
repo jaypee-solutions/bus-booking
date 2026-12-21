@@ -5,7 +5,7 @@ export default defineConfig({
   testMatch: '**/tests/identity.spec.ts',
   use: { baseURL, ignoreHTTPSErrors: true, viewport: { width: 360, height: 720 } },
   webServer: {
-    command: 'uv run --locked --directory ../backend python -m tests.identity_server',
+    command: 'uv run --locked --directory ../backend python -m scripts.identity_server',
     url: `${baseURL}/healthz`,
     ignoreHTTPSErrors: true,
   },
