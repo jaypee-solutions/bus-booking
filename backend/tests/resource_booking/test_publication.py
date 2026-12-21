@@ -211,6 +211,14 @@ def test__publication__owner_window_and_revocation(
         )
         assert browser.get(INFO, headers=owner).json()['items'] == [PUBLIC, CONTACT, OWNER, LINK]
         assert browser.get(INFO).json()['items'] == [PUBLIC, CONTACT, LINK]
+        db.execute("UPDATE resources SET timezone='Europe/Berlin' WHERE id=?", (bus['id'],))
+        db.execute('UPDATE booking_intervals SET start_utc=unixepoch()+86500,end_utc=unixepoch()+90000')
+        assert OWNER not in browser.get(INFO, headers=owner).json()['items']
+        db.execute('UPDATE booking_intervals SET start_utc=unixepoch()+86400')
+        assert OWNER in browser.get(INFO, headers=owner).json()['items']
+        db.execute('UPDATE booking_intervals SET owner_id=NULL')
+        assert OWNER not in browser.get(INFO, headers=owner).json()['items']
+        db.execute('UPDATE booking_intervals SET owner_id=?', (user,))
         assert browser.put(_editor(bus), json={**SETTINGS, 'version': 2, 'owner_hours': 0}).status_code == 204
         assert browser.get(INFO, headers=owner).json()['items'] == [PUBLIC, CONTACT, LINK]
         for end, cancelled, allowed in [(0, 0, False), (3600, 1, False), (3600, 0, True)]:

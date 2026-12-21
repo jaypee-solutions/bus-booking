@@ -86,6 +86,8 @@ test('persists account filters and handles a stale selection', async () => {
 })
 test('prefills a local range and drops the open form after revocation', async () => {
   const form = {
+    draft_scope: 'actor',
+    default_values: {},
     timezone: 'UTC',
     groups: { enabled: false, groups: [], default_id: null },
     bookings: [],

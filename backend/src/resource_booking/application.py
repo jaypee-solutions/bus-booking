@@ -2,7 +2,8 @@
 
 import sqlite3
 
-from contextlib import closing
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, closing
 from typing import Literal
 
 import sqlalchemy as sa
@@ -10,11 +11,14 @@ import sqlalchemy as sa
 from fastapi import FastAPI, Response, status
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, DirectoryPath, Field
+from pydantic import BaseModel, DirectoryPath, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy.exc import DBAPIError
 
+from resource_booking.delivery import delivery_worker
 from resource_booking.identity import PocketID, identity_router
+from resource_booking.mail import SMTP
+from resource_booking.monitoring import install_monitoring, storage_ready
+from resource_booking.privacy import cleanup_worker
 
 
 class Settings(BaseSettings):
@@ -27,6 +31,8 @@ class Settings(BaseSettings):
     port: int = Field(default=8000, ge=1, le=65535)
     pocket_id: PocketID | None = None
     frontend_dir: DirectoryPath | None = None
+    metrics_token: SecretStr | None = Field(default=None, min_length=1)
+    smtp: SMTP | None = None
 
 
 class ServiceHealth(BaseModel):
@@ -48,20 +54,24 @@ def create_app(settings: Settings) -> FastAPI:
         poolclass=sa.pool.NullPool,
         connect_args={'timeout': 1},
     )
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    app.include_router(identity_router(settings.pocket_id, engine, settings.frontend_dir))
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        with cleanup_worker(engine, settings.data_dir), delivery_worker(engine, settings.smtp):
+            yield
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.include_router(
+        identity_router(settings.pocket_id, engine, settings.frontend_dir, settings.smtp, settings.data_dir)
+    )
+    install_monitoring(app, engine, settings.metrics_token)
 
     @app.get('/healthz', include_in_schema=False)
     @app.get('/api/v1/status', responses={503: {'model': ServiceHealth}})
     def health(response: Response) -> ServiceHealth:
         response.headers['Cache-Control'] = 'no-store'
-        try:
-            with engine.connect() as database:
-                database.exec_driver_sql('BEGIN IMMEDIATE')
-                if database.exec_driver_sql('PRAGMA journal_mode').scalar_one() == 'wal':
-                    return ServiceHealth(status='healthy')
-        except DBAPIError:
-            pass
+        if storage_ready(engine):
+            return ServiceHealth(status='healthy')
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return ServiceHealth(status='unhealthy')
 
@@ -73,6 +83,7 @@ def create_app(settings: Settings) -> FastAPI:
         @app.get('/', include_in_schema=False)
         @app.get('/status', include_in_schema=False)
         @app.get('/calendar', include_in_schema=False)
+        @app.get('/bookings', include_in_schema=False)
         def start_page() -> FileResponse:
             return FileResponse(site / 'index.html', headers={'Cache-Control': 'no-cache'})
 

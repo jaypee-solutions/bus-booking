@@ -2,11 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { Audit } from './Audit'
 import { api } from './api'
 import { BookingFields } from './BookingFields'
 import { Bookings } from './Bookings'
 import { Button } from './components/ui/button'
 import { de } from './de'
+import { Notifications } from './Notifications'
 import { PublicationEditor } from './PublicationEditor'
 import type { components } from './schema'
 
@@ -372,6 +374,12 @@ export function InventoryPage({ slug, children }: { slug?: string; children?: Re
             />
           )}
           {children}
+          {inventory.resources[0].manageable && (
+            <>
+              <Audit id={inventory.resources[0].id} />
+              <Notifications id={inventory.resources[0].id} />
+            </>
+          )}
           {inventory.resources[0].manageable && inventory.resources[0].state !== 'archived' && (
             <section className="panel">
               <PublicationEditor id={inventory.resources[0].id} />

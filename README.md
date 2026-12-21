@@ -196,7 +196,65 @@ booking. Choose another time if the clock change skips or repeats the time you e
 
 Choose **Verbindlich buchen**. A conflict keeps your entries; adjust the interval and submit
 again. Confirmation appears immediately under **Buchen**. Check **Meine Buchungen** there
-before retrying an uncertain submission. Notification intent is recorded but mail is not sent yet.
+before retrying an uncertain submission. Email delivery is separate from confirmation.
+
+## Change or cancel a booking
+
+Open **Buchungsverlauf**. Before the start, an owner with current access can edit a booking or
+confirm its cancellation. Managers can also correct past bookings, book for verified users or
+leave ownership empty. Give a reason for overrides. A cancelled booking remains in the history.
+
+Unfinished forms stay in this browser profile for up to 24 hours. After signing in again, open
+the same resource and form. Review the entries and submit explicitly. If a revision changed,
+discard the old draft and start again. On a shared device use separate browser profiles and
+sign out when finished. Signing out clears drafts across tabs.
+
+## Delivery and monitoring
+
+Set `RESOURCE_BOOKING_SMTP` to a JSON object in protected runtime configuration, for example
+`{"host":"smtp.example.org","port":587,"security":"starttls","senders":["office@example.org"]}`.
+Use `tls` for implicit TLS. Supply `username` and `password` together over encrypted transport.
+Without SMTP, events remain queued. Review pending work before enabling transport.
+
+Under **Benachrichtigungen**, choose a permitted sender, delivery history period and recipients.
+Resource Managers can override recipients on their resources. Owners receive private calendar
+updates. Check failed deliveries and use **Erneut senden** after correcting the cause.
+A lost SMTP acknowledgement can result in duplicate mail, not a duplicate reservation.
+Use **Änderungsprotokoll** for filtered audit history; managers see only their own scope.
+
+Set a random `RESOURCE_BOOKING_METRICS_TOKEN` to enable `/metrics`. Restrict it to your monitoring
+network and send the token as a Bearer credential over TLS. Monitor storage readiness, request
+failures, contention, outbox failures and cleanup. Inspect JSON logs on stdout. Do not log request
+queries, credentials or message contents at the reverse proxy.
+
+## Privacy and recovery
+
+Under **Datenschutz**, review the retention periods before importing. Defaults: three years from
+scheduled end for booking details, three years from the event for other audit, 90 days for sign-in
+and delivery history, 30 days for invitations and 35 days for recovery markers. Cleanup runs at
+startup and hourly. For erasure, verify the person, review contacts and freed slots, confirm your
+identity again and enter the requested confirmation. Remove associated external mapping and
+migration inputs under the same policy. Existing backups age out; erasure is reapplied on restore.
+
+Use absolute paths and the service account. Start the installation once before backing it up.
+Schedule a protected nightly snapshot, encrypt it off site and rotate within 30 days. Replicate
+the latest `privacy/ledger.json` separately after each change. Treat it as sensitive data.
+
+```bash
+uv run --directory backend python -m resource_booking.backup backup "$DATA" "$SNAPSHOT"
+# Stop the old service and secure the latest ledger before restoring.
+uv run --directory backend python -m resource_booking.backup restore "$SNAPSHOT" "$NEW_DATA" \
+  --ledger "$LATEST_LEDGER"
+```
+
+Both destinations must be new or empty directories with existing parents, not mount points.
+Use a snapshot younger than 30 days. Never substitute its ledger for the latest protected copy.
+Keep traffic closed on failure. After successful restoration point `RESOURCE_BOOKING_DATA_DIR`
+at the new directory, start one worker and check health, expected occupancy, erasures and mail
+status before reopening. Restored pending mail is suppressed; reconcile it manually.
+Rehearse within a one-day recovery window and verify at most 24 hours of data loss.
+
+For Sportbus provisioning, see the [TSV deployment procedure](docs/deployments/tsv-blaichach.md).
 
 ## Development
 

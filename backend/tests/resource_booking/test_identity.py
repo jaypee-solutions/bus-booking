@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 import jwt
 import pytest
 import requests
+import sqlalchemy as sa
 import time_machine
 
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -22,6 +23,7 @@ from jwt.algorithms import RSAAlgorithm
 from requests_mock import Mocker
 
 from resource_booking.application import Settings, create_app
+from resource_booking.privacy import run_cleanup
 
 ISSUER = 'https://identity.example'
 ORIGIN = 'https://bus.example'
@@ -208,6 +210,10 @@ def test__identity__scrubs_expired_audit(browser: TestClient, requests_mock: Moc
         db.execute("INSERT INTO identity_audit VALUES (unixepoch('now','-4 years'), 'logout', 'issuer', 'old')")
         db.commit()
         sign_in(browser, requests_mock)
+        engine = sa.create_engine(
+            sa.URL.create('sqlite', database=str(tmp_path / 'bus-booking.sqlite3')), poolclass=sa.pool.NullPool
+        )
+        run_cleanup(engine, tmp_path)
         assert db.execute('SELECT action, issuer, subject FROM identity_audit ORDER BY occurred').fetchall() == [
             ('logout', None, None),
             ('login.admin', ISSUER, 'person-42'),

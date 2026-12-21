@@ -59,6 +59,8 @@ repos:
       - id: codespell
         # Lockfile integrity hashes and German translations are not English prose.
         exclude: ^frontend/(pnpm-lock\.yaml|src/de\.ts)$
+        # German UI, email and acceptance text, plus SQLite's iif() function.
+        args: ['--ignore-words-list=adresse,aktion,beginn,frist,ressource,sie,tage,alle,als,iif,ist,oder,vor']
   - repo: local
     hooks:
       # pyright and pytest run through `uv run` rather than in an isolated pre-commit venv,

@@ -11,12 +11,22 @@ sources:
   - id: adr-0003
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0003-sqlite-overlap-control.md
     title: Serialize booking conflict checks in SQLite
+  - id: recovery
+    resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0025-booking-recovery.md
+    title: Recover a form, never replay a booking
   - id: confirmation
     resource: https://github.com/jaypee-solutions/resource-booking/blob/main/docs/adr/0022-booking-confirmation.md
     title: Reject duplicate booking attempts without replaying private confirmations
 ---
 
 # Reservation storage
+
+Bind a browser draft to account, resource and operation for at most 24 hours. Require current
+access and explicit review before resubmission. Never replay a write automatically. Recheck
+ownership and the booking version under the writer lock. Cancellation frees occupancy while
+retaining audit. Delivery retries do not repeat the underlying reservation change.[^recovery]
+
+[^recovery]: Recover a form, never replay a booking
 
 SQLite WAL is the default. Serialize the resource-scoped conflict check, booking write, audit and
 outbox intent in one `BEGIN IMMEDIATE` transaction. Retry delivery without rebooking. Application

@@ -1,4 +1,9 @@
 export const de = {
+  history: 'Buchungsverlauf',
+  restored: 'Ein nicht gespeicherter Entwurf wurde wiederhergestellt.',
+  discard: 'Entwurf verwerfen',
+  review: 'Ich habe den Entwurf geprüft',
+  staleDraft: 'Die Vorgaben haben sich geändert. Bitte den alten Entwurf verwerfen.',
   calendar: 'Kalender',
   calendarMine: 'Nur meine Buchungen',
   calendarResource: 'Ressourcen filtern',

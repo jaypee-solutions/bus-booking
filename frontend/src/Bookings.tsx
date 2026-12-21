@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { api } from './api'
 import { Button } from './components/ui/button'
 import { de } from './de'
+import { useDraft } from './draft'
 import { period } from './period'
 import type { components } from './schema'
 
@@ -130,10 +131,24 @@ const blank = {
 
 function Form({ id, page, initial }: { id: string; page: Page; initial?: typeof blank }) {
   const client = useQueryClient()
-  const [interval, setInterval] = useState(initial ?? blank)
-  const [purpose, setPurpose] = useState('')
-  const [group, setGroup] = useState<string>()
-  const [values, setValues] = useState<Record<string, string | boolean>>({})
+  const revision = JSON.stringify([
+    page.timezone,
+    page.fields.map((f) => [f.id, f.version]),
+    page.groups.enabled,
+  ])
+  const draft = useDraft<{
+    interval: typeof blank
+    purpose: string
+    group?: string
+    values: Record<string, string | boolean>
+  }>(page.draft_scope, id, 'create', revision, {
+    interval: initial ?? blank,
+    purpose: '',
+    values: page.default_values,
+  })
+  const { interval, purpose, group, values } = draft.value
+  const [review, setReview] = useState<'new' | 'due' | 'done'>('new')
+  if (draft.restored && review === 'new') setReview('due')
   const [done, setDone] = useState<Booking>()
   // An unchanged retry keeps its request_id so the server can recognise it.
   const attempt = useRef<{ payload: string; id: string }>(undefined)
@@ -143,6 +158,7 @@ function Form({ id, page, initial }: { id: string; page: Page; initial?: typeof 
     gcTime: 0,
     mutationFn: async (body: Body): Promise<Verdict> => {
       const { response, data, error } = await api.POST(path, {
+        headers: { 'X-Draft-Scope': page.draft_scope },
         params: { path: { resource_id: id } },
         body,
       })
@@ -165,10 +181,8 @@ function Form({ id, page, initial }: { id: string; page: Page; initial?: typeof 
       }
       if (verdict.status === 'ok') {
         attempt.current = undefined
-        setInterval(blank)
-        setPurpose('')
-        setGroup(undefined)
-        setValues({})
+        draft.clear()
+        setReview('new')
         setDone(verdict.booking)
         client.invalidateQueries({ queryKey: ['discovery'] })
         client.invalidateQueries({ queryKey: ['session', 'calendar'] })
@@ -185,13 +199,14 @@ function Form({ id, page, initial }: { id: string; page: Page; initial?: typeof 
   const value = (field: Field) =>
     field.kind === 'checkbox' ? values[field.id] === true : String(values[field.id] ?? '')
 
-  function edit(change: () => void) {
+  function edit(change: Partial<typeof draft.value>) {
     save.reset()
     setDone(undefined)
-    change()
+    draft.setValue({ ...draft.value, ...change })
   }
   function submit(event: FormEvent) {
     event.preventDefault()
+    if (review === 'due' || draft.stale) return
     setDone(undefined)
     const sent: Body['values'] = {}
     for (const field of page.fields) {
@@ -226,9 +241,7 @@ function Form({ id, page, initial }: { id: string; page: Page; initial?: typeof 
             autoComplete="off"
             placeholder={name.endsWith('date') ? de.bookDateHint : de.bookTimeHint}
             value={interval[name]}
-            onChange={(event) =>
-              edit(() => setInterval({ ...interval, [name]: event.target.value }))
-            }
+            onChange={(event) => edit({ interval: { ...interval, [name]: event.target.value } })}
           />
         )}
       </Labelled>
@@ -241,9 +254,7 @@ function Form({ id, page, initial }: { id: string; page: Page; initial?: typeof 
           type="checkbox"
           className="size-6 shrink-0"
           checked={interval[name]}
-          onChange={(event) =>
-            edit(() => setInterval({ ...interval, [name]: event.target.checked }))
-          }
+          onChange={(event) => edit({ interval: { ...interval, [name]: event.target.checked } })}
         />
         {label}
       </label>
@@ -253,7 +264,28 @@ function Form({ id, page, initial }: { id: string; page: Page; initial?: typeof 
     verdict?.status === 'rejected' && typeof verdict.detail === 'object' ? verdict.detail : null
   return (
     <form noValidate onSubmit={submit}>
-      <fieldset disabled={save.isPending} className="grid min-w-0 gap-3 border-0 p-0">
+      {draft.stale ? (
+        <p role="alert">{de.staleDraft}</p>
+      ) : (
+        review === 'due' && <p role="status">{de.restored}</p>
+      )}
+      <Button
+        type="button"
+        disabled={save.isPending}
+        variant="outline"
+        onClick={() => {
+          draft.clear()
+          setReview('new')
+          save.reset()
+          setDone(undefined)
+        }}
+      >
+        {de.discard}
+      </Button>
+      <fieldset
+        disabled={save.isPending || draft.stale}
+        className="grid min-w-0 gap-3 border-0 p-0"
+      >
         <p>
           {de.timezone}: {page.timezone}
         </p>
@@ -272,7 +304,7 @@ function Form({ id, page, initial }: { id: string; page: Page; initial?: typeof 
                 {...props}
                 className={control}
                 value={chosen ?? ''}
-                onChange={(event) => edit(() => setGroup(event.target.value))}
+                onChange={(event) => edit({ group: event.target.value })}
               >
                 <option value="">{de.fieldPreviewChoose}</option>
                 {page.groups.groups.map((item) => (
@@ -292,7 +324,7 @@ function Form({ id, page, initial }: { id: string; page: Page; initial?: typeof 
               rows={3}
               maxLength={2000}
               value={purpose}
-              onChange={(event) => edit(() => setPurpose(event.target.value))}
+              onChange={(event) => edit({ purpose: event.target.value })}
             />
           )}
         </Labelled>
@@ -302,7 +334,7 @@ function Form({ id, page, initial }: { id: string; page: Page; initial?: typeof 
             field={field}
             value={value(field)}
             error={errors[field.id]}
-            onChange={(next) => edit(() => setValues({ ...values, [field.id]: next }))}
+            onChange={(next) => edit({ values: { ...values, [field.id]: next } })}
           />
         ))}
         {verdict?.status === 'invalid' && <p role="alert">{de.bookInvalid}</p>}
@@ -321,7 +353,14 @@ function Form({ id, page, initial }: { id: string; page: Page; initial?: typeof 
             {de.bookConfirmed}: {period(done)}
           </p>
         )}
-        <Button type="submit">{de.bookSubmit}</Button>
+        {review === 'due' && (
+          <Button type="button" onClick={() => setReview('done')}>
+            {de.review}
+          </Button>
+        )}
+        <Button type="submit" disabled={review === 'due'}>
+          {de.bookSubmit}
+        </Button>
       </fieldset>
     </form>
   )
@@ -397,7 +436,7 @@ export function BookingPanel({
   const page = query.data
   return (
     <div className="grid min-w-0 gap-5 wrap-anywhere">
-      <Form id={id} page={page} initial={initial} />
+      <Form key={page.draft_scope} id={id} page={page} initial={initial} />
       <Own bookings={page.bookings} zone={page.timezone} />
     </div>
   )

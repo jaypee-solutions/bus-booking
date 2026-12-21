@@ -4,11 +4,14 @@ import { createRoot } from 'react-dom/client'
 import { Calendar } from './Calendar'
 import { Discovery, ResourcePage } from './Discovery'
 import { de } from './de'
+import { cleanDrafts } from './draft'
+import { History } from './History'
 import { InventoryPage } from './InventoryPage'
 import { SessionPanel } from './SessionPanel'
 import { StartPage } from './StartPage'
 import './style.css'
 
+cleanDrafts()
 const layout = createRootRoute()
 function home() {
   return (
@@ -36,6 +39,7 @@ const router = createRouter({
       component: () => <InventoryPage />,
     }),
     createRoute({ getParentRoute: () => layout, path: '/calendar', component: Calendar }),
+    createRoute({ getParentRoute: () => layout, path: '/bookings', component: History }),
     detail,
   ]),
 })

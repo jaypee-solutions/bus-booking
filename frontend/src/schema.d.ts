@@ -36,6 +36,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/privacy/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retention */
+        get: operations["retention_api_v1_privacy_retention_get"];
+        /** Configure */
+        put: operations["configure_api_v1_privacy_retention_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/erasure/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review */
+        get: operations["review_api_v1_privacy_erasure__user_id__get"];
+        put?: never;
+        /** Confirm */
+        post: operations["confirm_api_v1_privacy_erasure__user_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/permissions": {
         parameters: {
             query?: never;
@@ -48,6 +84,177 @@ export interface paths {
         put?: never;
         /** Update */
         post: operations["update_api_v1_permissions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit */
+        get: operations["audit_api_v1_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/booking-history/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resources */
+        get: operations["resources_api_v1_booking_history_resources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}/bookings/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_api_v1_resources__resource_id__bookings_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}/bookings/managed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_resources__resource_id__bookings_managed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit */
+        put: operations["edit_api_v1_resources__resource_id__bookings__booking_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/resources/{resource_id}/bookings/{booking_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["cancel_api_v1_resources__resource_id__bookings__booking_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings */
+        get: operations["settings_api_v1_notifications_settings_get"];
+        /** Configure */
+        put: operations["configure_api_v1_notifications_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/resources/{resource_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Configure Resource */
+        put: operations["configure_resource_api_v1_notifications_resources__resource_id__settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Deliveries */
+        get: operations["deliveries_api_v1_notifications_deliveries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/deliveries/{delivery_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry */
+        post: operations["retry_api_v1_notifications_deliveries__delivery_id__retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -429,6 +636,58 @@ export interface components {
             /** Default Id */
             default_id: string | null;
         };
+        /** AuditChange */
+        AuditChange: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: string;
+        };
+        /** AuditEntity */
+        AuditEntity: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            kind: components["schemas"]["EntityKind"];
+        };
+        /** AuditEntry */
+        AuditEntry: {
+            /** Occurred */
+            occurred: number;
+            category: components["schemas"]["Category"];
+            /** Action */
+            action: string;
+            /** Actor */
+            actor: string | null;
+            /** Owner */
+            owner: string | null;
+            entity: components["schemas"]["AuditEntity"] | null;
+            /** Changes */
+            changes: components["schemas"]["AuditChange"][];
+        };
+        /** AuditOption */
+        AuditOption: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /** AuditPage */
+        AuditPage: {
+            /** Timezone */
+            timezone: string;
+            /** Actors */
+            actors: components["schemas"]["AuditOption"][];
+            /** Actions */
+            actions: string[];
+            /** Entities */
+            entities: components["schemas"]["AuditEntity"][];
+            /** Entries */
+            entries: components["schemas"]["AuditEntry"][];
+            /** More */
+            more: boolean;
+        };
         /** BookingGroup */
         BookingGroup: {
             /** Id */
@@ -451,6 +710,12 @@ export interface components {
         };
         /** BookingPage */
         BookingPage: {
+            /** Draft Scope */
+            draft_scope: string;
+            /** Default Values */
+            default_values: {
+                [key: string]: string;
+            };
             /** Timezone */
             timezone: string;
             /** Fields */
@@ -531,6 +796,18 @@ export interface components {
             /** Resource Id */
             resource_id: string | null;
         };
+        /** Cancellation */
+        Cancellation: {
+            /** Version */
+            version: number;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** @enum {string} */
+        Category: "configuration" | "permission" | "booking" | "security" | "privacy";
         /** ChangeGrant */
         ChangeGrant: {
             /** Resource Id */
@@ -599,6 +876,20 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** ContactReview */
+        ContactReview: {
+            /** Key */
+            key: string;
+            /** Resource */
+            resource: string;
+            kind: components["schemas"]["Kind"];
+            /** Text */
+            text: string;
+            /** Url */
+            url: string | null;
+            /** Matched */
+            matched: boolean;
+        };
         /** CreateGroup */
         CreateGroup: {
             /** Version */
@@ -611,6 +902,43 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** Delivery */
+        Delivery: {
+            /** Id */
+            id: string;
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "created" | "updated" | "cancelled" | "access" | "suspend" | "reactivate" | "erasure";
+            /** Resource Id */
+            resource_id: string | null;
+            /** Resource */
+            resource: string | null;
+            /** Start Utc */
+            start_utc: number | null;
+            /** End Utc */
+            end_utc: number | null;
+            /** Timezone */
+            timezone: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "owner" | "manager" | "extra" | "user" | "admin";
+            /** Recipient */
+            recipient: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "sending" | "sent" | "failed" | "suppressed";
+            /** Attempts */
+            attempts: number;
+            error: components["schemas"]["ErrorCode"] | null;
+            /** Updated */
+            updated: number;
+        };
         /** DisplayItem */
         DisplayItem: {
             kind: components["schemas"]["Kind"];
@@ -619,6 +947,79 @@ export interface components {
             /** Url */
             url: string | null;
         };
+        /** Edit */
+        Edit: {
+            /** Version */
+            version: number;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /** Timezone */
+            timezone: string;
+            interval: components["schemas"]["LocalInterval"] | null;
+            /** Purpose */
+            purpose: string;
+            /** Group Id */
+            group_id: string | null;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Values */
+            values: {
+                [key: string]: components["schemas"]["Value"];
+            };
+            /** Versions */
+            versions: {
+                [key: string]: number;
+            };
+        };
+        /** @enum {string} */
+        EntityKind: "organization" | "type" | "resource" | "booking" | "user" | "group" | "booking_group";
+        /** ErasureConfirmation */
+        ErasureConfirmation: {
+            /** Version */
+            version: number;
+            /**
+             * Identity Verified
+             * @constant
+             */
+            identity_verified: true;
+            /**
+             * Contacts Reviewed
+             * @constant
+             */
+            contacts_reviewed: true;
+            /** Remove Contacts */
+            remove_contacts: string[];
+        };
+        /** ErasurePreview */
+        ErasurePreview: {
+            /** User Id */
+            user_id: string;
+            /** Label */
+            label: string;
+            /** Version */
+            version: number;
+            /** Pending */
+            pending: boolean;
+            /** Slots */
+            slots: components["schemas"]["FreedSlot"][];
+            /** Bookings */
+            bookings: number;
+            /** Invitations */
+            invitations: number;
+            /** Grants */
+            grants: number;
+            /** Notifications */
+            notifications: number;
+            /** Recipients */
+            recipients: number;
+            /** Contacts */
+            contacts: components["schemas"]["ContactReview"][];
+        };
+        /** @enum {string} */
+        ErrorCode: "connection" | "transient" | "rejected" | "unverified" | "denied" | "superseded" | "removed" | "resolved" | "restored";
         /** FieldInput */
         FieldInput: {
             /** Label */
@@ -725,6 +1126,15 @@ export interface components {
             /** Approved */
             approved: boolean;
         };
+        /** FreedSlot */
+        FreedSlot: {
+            /** Resource */
+            resource: string;
+            /** Start Utc */
+            start_utc: number;
+            /** End Utc */
+            end_utc: number;
+        };
         /** Grant */
         Grant: {
             /** Resource Id */
@@ -759,6 +1169,16 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HistoryResource */
+        HistoryResource: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Manager */
+            manager: boolean;
+            state: components["schemas"]["State"];
         };
         /** InformationItem */
         InformationItem: {
@@ -820,6 +1240,48 @@ export interface components {
             all_day: boolean;
             /** Open End */
             open_end: boolean;
+        };
+        /** MailSettings */
+        MailSettings: {
+            /** Admin */
+            admin: boolean;
+            /** Transport */
+            transport: boolean;
+            /** Senders */
+            senders: string[];
+            organization: components["schemas"]["OrganizationMail"] | null;
+            /** Resources */
+            resources: components["schemas"]["ResourceMail"][];
+        };
+        /** ManagedBooking */
+        ManagedBooking: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Timezone */
+            timezone: string;
+            interval: components["schemas"]["LocalInterval"];
+            /** Purpose */
+            purpose: string;
+            /** Group Id */
+            group_id: string | null;
+            /** Values */
+            values: {
+                [key: string]: components["schemas"]["Value"];
+            };
+            /** Versions */
+            versions: {
+                [key: string]: number;
+            };
+            /** Owner Id */
+            owner_id: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
         };
         /** Mapping */
         Mapping: {
@@ -920,6 +1382,32 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** OrganizationMail */
+        OrganizationMail: {
+            /** Managers */
+            managers: boolean;
+            /** Addresses */
+            addresses: string[];
+            /** Version */
+            version: number;
+            /** Sender */
+            sender: string | null;
+            /** Sender Name */
+            sender_name: string;
+            /** History Days */
+            history_days: number;
+        };
+        /** OwnerChoice */
+        OwnerChoice: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Group Ids */
+            group_ids: string[];
+            /** Default Id */
+            default_id: string | null;
+        };
         /** PermissionsView */
         PermissionsView: {
             /** Users */
@@ -974,12 +1462,82 @@ export interface components {
             /** Items */
             items: components["schemas"]["InformationItem"][];
         };
+        /**
+         * Recipients
+         * @description Who else hears about a booking. Owner mail is mandatory and therefore not a choice.
+         */
+        Recipients: {
+            /** Managers */
+            managers: boolean;
+            /** Addresses */
+            addresses: string[];
+        };
         /** Rename */
         Rename: {
             /** Name */
             name: string;
             /** Version */
             version: number;
+        };
+        /** Reservation */
+        Reservation: {
+            /** Id */
+            id: string;
+            /** Version */
+            version: number;
+            /** Start Utc */
+            start_utc: number;
+            /** End Utc */
+            end_utc: number;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "timed" | "open" | "all_day";
+            /** Purpose */
+            purpose: string;
+            /** Group Id */
+            group_id: string | null;
+            /** Group */
+            group: string | null;
+            /** Owner Id */
+            owner_id: string | null;
+            /** Owner */
+            owner: string | null;
+            /** Cancelled */
+            cancelled: boolean;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Editable */
+            editable: boolean;
+            /** Reason Required */
+            reason_required: boolean;
+            interval: components["schemas"]["LocalInterval"];
+            /** Fields */
+            fields: components["schemas"]["FieldView"][];
+            /** Values */
+            values: {
+                [key: string]: components["schemas"]["Value"];
+            };
+        };
+        /** ReservationPage */
+        ReservationPage: {
+            /** Draft Scope */
+            draft_scope: string;
+            /** Timezone */
+            timezone: string;
+            /** Manager */
+            manager: boolean;
+            state: components["schemas"]["State"];
+            /** Fields */
+            fields: components["schemas"]["FieldView"][];
+            groups: components["schemas"]["GroupChoices"];
+            /** Owners */
+            owners: components["schemas"]["OwnerChoice"][];
+            /** Bookings */
+            bookings: components["schemas"]["Reservation"][];
         };
         /** Resource */
         Resource: {
@@ -1011,20 +1569,6 @@ export interface components {
             /** Access Losses */
             access_losses: number;
         };
-        /** ResourceChange */
-        ResourceChange: {
-            /** Name */
-            name: string;
-            /** Version */
-            version: number;
-            /** Timezone */
-            timezone: string | null;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "draft" | "active" | "inactive" | "archived";
-        };
         /** ResourceInformation */
         ResourceInformation: {
             /** Slug */
@@ -1040,6 +1584,16 @@ export interface components {
             /** Occupancy */
             occupancy: components["schemas"]["Occupied"][] | null;
         };
+        /** ResourceMail */
+        ResourceMail: {
+            /** Version */
+            version: number;
+            override: components["schemas"]["Recipients"] | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** ResourceType */
         ResourceType: {
             /** Name */
@@ -1053,6 +1607,41 @@ export interface components {
             id: string;
             /** Version */
             version: number;
+        };
+        /**
+         * RetentionPolicy
+         * @description Retention clocks chosen by an Organization Admin.
+         */
+        RetentionPolicy: {
+            /** Version */
+            version: number;
+            /** Booking Years */
+            booking_years: number;
+            /** Audit Years */
+            audit_years: number;
+            /** Authentication Days */
+            authentication_days: number;
+            /** Invitation Days */
+            invitation_days: number;
+            /** Marker Days */
+            marker_days: number;
+        };
+        /** RetentionView */
+        RetentionView: {
+            /** Version */
+            version: number;
+            /** Booking Years */
+            booking_years: number;
+            /** Audit Years */
+            audit_years: number;
+            /** Authentication Days */
+            authentication_days: number;
+            /** Invitation Days */
+            invitation_days: number;
+            /** Marker Days */
+            marker_days: number;
+            /** Notification Days */
+            notification_days: number;
         };
         /**
          * ServiceHealth
@@ -1081,6 +1670,8 @@ export interface components {
              */
             verified: boolean;
         };
+        /** @enum {string} */
+        State: "active" | "inactive" | "archived";
         /** Update */
         Update: {
             /** Name */
@@ -1141,6 +1732,26 @@ export interface components {
             ctx?: Record<string, never>;
         };
         Value: string | number | boolean;
+        /** ResourceChange */
+        resource_booking__notifications__ResourceChange: {
+            /** Version */
+            version: number;
+            override: components["schemas"]["Recipients"] | null;
+        };
+        /** ResourceChange */
+        resource_booking__resources__ResourceChange: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: number;
+            /** Timezone */
+            timezone: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "active" | "inactive" | "archived";
+        };
     };
     responses: never;
     parameters: never;
@@ -1265,6 +1876,121 @@ export interface operations {
             };
         };
     };
+    retention_api_v1_privacy_retention_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionView"];
+                };
+            };
+        };
+    };
+    configure_api_v1_privacy_retention_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetentionPolicy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_api_v1_privacy_erasure__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErasurePreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_api_v1_privacy_erasure__user_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErasureConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     permissions_api_v1_permissions_get: {
         parameters: {
             query?: never;
@@ -1297,6 +2023,335 @@ export interface operations {
                 "application/json": components["schemas"]["NewGroup"] | components["schemas"]["ChangeMember"] | components["schemas"]["ChangeMapping"] | components["schemas"]["ChangeGrant"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_api_v1_audit_get: {
+        parameters: {
+            query?: {
+                resource_id?: string | null;
+                category?: components["schemas"]["Category"] | null;
+                action?: string | null;
+                actor?: string | null;
+                entity?: string | null;
+                since?: string | null;
+                until?: string | null;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resources_api_v1_booking_history_resources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryResource"][];
+                };
+            };
+        };
+    };
+    history_api_v1_resources__resource_id__bookings_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_resources__resource_id__bookings_managed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManagedBooking"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_api_v1_resources__resource_id__bookings__booking_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Edit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_resources__resource_id__bookings__booking_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Cancellation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reservation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settings_api_v1_notifications_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSettings"];
+                };
+            };
+        };
+    };
+    configure_api_v1_notifications_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationMail"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configure_resource_api_v1_notifications_resources__resource_id__settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["resource_booking__notifications__ResourceChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deliveries_api_v1_notifications_deliveries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Delivery"][];
+                };
+            };
+        };
+    };
+    retry_api_v1_notifications_deliveries__delivery_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                delivery_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
@@ -1787,7 +2842,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ResourceChange"];
+                "application/json": components["schemas"]["resource_booking__resources__ResourceChange"];
             };
         };
         responses: {

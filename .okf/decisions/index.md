@@ -12,8 +12,8 @@ Product and engineering decisions, with links to their requirements and ADRs.
 * [Access and visibility](access-and-visibility.md) -
   Pocket ID, invitations, suspension, grants, calendar filters, publication and owner disclosure.
 * [Privacy and retention](privacy-and-retention.md) -
-  Retention, erasure and backup reconciliation for booking data.
+  Retention, erasure ledger and fail-closed backup recovery.
 * [Reservation storage](reservation-storage.md) -
-  Atomic booking confirmation, duplicate protection and notification intent.
+  Confirmation, draft recovery, versioned updates and notification intent.
 * [Launch and migration](launch-and-migration.md) -
-  Sportbus-only launch scope and explicit migration cutover gates.
+  Offline Sportbus import, verified assignment and migration cutover gates.

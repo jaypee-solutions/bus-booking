@@ -78,6 +78,49 @@ fixed baseline, not a moving filter based on the day the import runs.
    the source extract and old-site backup outside the repository; apply approved retention and
    erasure controls. Never make these inputs part of an image or generic seed.
 
+### Offline commands
+
+Run from the repository root as the service user, with the service stopped and ingress closed.
+Use an existing private data directory. Keep inputs and reports outside Git, mode `0600`.
+Use absolute paths. This command is absent from the generic runtime image.
+
+```bash
+umask 077
+export RESOURCE_BOOKING_DATA_DIR="$DATA"
+tsv() { uv run --directory backend python scripts/tsv.py "$@"; }
+tsv init --information "$APPROVED_PUBLIC_ITEMS"
+inputs=(--extract "$EXTRACT" --mapping "$MAPPING")
+tsv review "${inputs[@]}"
+tsv import "${inputs[@]}"
+tsv import "${inputs[@]}"
+tsv reconcile "${inputs[@]}"
+```
+
+Omit `--information` if no public items are approved. Otherwise provide a JSON array with
+`kind`, `access` set to `public`, `text` and nullable HTTPS `url`. The CSV is UTF-8, semicolon
+separated, with the original nine headers. The mapping JSON contains `groups` (exact spelling to
+approved group), `users` (legacy ID to `email` and boolean `approved`) and optional `resolutions`
+(booking ID to reviewed corrections). Include all 14 candidates, even rejected ones. Supply
+explicit offset-aware `start` and `end` together for ambiguous legacy intervals. Review missing
+driver and purpose reports; never invent personal details.
+
+Stop on any nonzero exit: `1` reports blockers or differences; `2` means the command could not
+run. Require 40 matches, no new rows on the second import and independent review of every
+additional booking and unassigned owner. Do not change the expected count for launch.
+
+For a reviewed assignment, allow restricted sign-in first. Invite the person, confirm the verified
+binding, assign access and eligible groups, and sign in as the reviewing administrator. Stop the
+service again before the administrator authorization expires. Use the reviewed local IDs:
+
+```bash
+tsv assign "${inputs[@]}" --legacy-user "$LEGACY_ID" --user "$USER_ID" --actor "$ADMIN_ID"
+tsv reconcile "${inputs[@]}"
+```
+
+Before cutover, take a [protected snapshot](../../README.md#privacy-and-recovery). On failure
+keep traffic closed, restore into a clean directory with the latest ledger, reconcile all changes
+since the freeze and repeat acceptance. Never reactivate the quarantined CMS.
+
 ## R1 — operator sign-off
 
 These are prerequisites, not claims about live infrastructure. The product owner records evidence.
