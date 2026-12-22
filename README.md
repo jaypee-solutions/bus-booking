@@ -6,6 +6,17 @@ for booking workflows and the separate TSV deployment.
 
 ## Run locally
 
+For a disposable installation with simulated Pocket ID, install `just`, `uv`, Node 24 (including
+`npx`) and OpenSSL. Run `just dev` from the repository root. Open `https://127.0.0.1:8412`,
+accept the local test certificate and sign in as `operators` to create a resource. Stop with
+Ctrl-C to discard the database. No real Pocket ID client or global pnpm installation is needed.
+
+Stop the simulator before running `just test` (pytest, Vitest and Playwright). Use `just test-all`
+to include a Podman image smoke test, or `just test` followed by `just smoke docker` for Docker.
+Run `just` to list individual commands.
+
+For a persistent API-only installation:
+
 ```bash
 mkdir -p .data
 RESOURCE_BOOKING_DATA_DIR="$PWD/.data" uv run --directory backend resource_booking
